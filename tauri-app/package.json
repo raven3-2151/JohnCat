@@ -2,6 +2,7 @@
   "name": "johncat-tauri",
   "private": true,
   "version": "0.1.0",
+  "description": "Local desktop workspace for extracting John-compatible hashes and preparing hashcat attacks.",
   "type": "module",
   "scripts": {
     "dev": "vite",

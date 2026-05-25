@@ -21,7 +21,7 @@ JohnCat 是一个本地 John-to-hashcat 工作台。它把 John Jumbo 的 `*2joh
 - `johncat_cmd.py`: 命令生成、John hash 解析和 hashcat 模式识别。
 - `johncat_config.py`: `%APPDATA%\JohnCat\config.json` 配置读写。
 - `john_converters/`: John 转换器、源码暂存、可执行转换器目录和 catalog 数据。
-- `dictionary/`: 内置字典目录，只随项目附带 `dictionary/rockyou.txt`。
+- `dictionary/`: 打包时嵌入的字典目录，本地构建需要准备 `dictionary/rockyou.txt`。
 - `package_johncat.*`: 一键打包入口。
 - `build_tauri.*`: Tauri 构建和调试入口。
 
@@ -73,10 +73,10 @@ johncat_cmd.cmd --list-modes
 package_johncat.cmd
 ```
 
-默认生成便携版：
+默认生成单文件程序：
 
 ```text
-dist\JohnCat-tauri-portable\
+dist\JohnCat.exe
 ```
 
 命令行可选安装器目标：
@@ -89,7 +89,6 @@ dist\JohnCat-tauri-portable\
 可选参数：
 
 ```powershell
-.\package_johncat.ps1 -SkipDictionary
 .\package_johncat.ps1 -NoOpen
 ```
 
@@ -109,10 +108,10 @@ npm run tauri dev
 .\build_tauri.ps1
 ```
 
-默认输出便携版：
+默认输出单文件程序：
 
 ```text
-dist\JohnCat-tauri-portable\
+dist\JohnCat.exe
 ```
 
 如需安装器，可在网络和 Tauri 打包依赖准备好后使用：
@@ -150,7 +149,7 @@ dist\JohnCat-tauri-portable\
 }
 ```
 
-配置写入用户 AppData，不写入 exe 内部或安装目录。`hashcat_path` 可以是 PATH 中的 `hashcat`，也可以是用户在界面里选择的 hashcat 目录；如果要随程序一起分发，可把 hashcat 放到项目或便携包的 `hashcat\` 目录。除内置 `rockyou.txt` 外，其他字典文件建议放在用户自己的目录中，并在界面里通过“字典目录”选择。
+配置写入用户 AppData，不写入 exe 内部或安装目录。`johncat.exe` 会内嵌 sidecar、转换器和 `rockyou.txt`，首次运行时释放到 `%LOCALAPPDATA%\JohnCat\embedded-runtime\`；hashcat 不内嵌，`hashcat_path` 可以是 PATH 中的 `hashcat`，也可以是用户在界面里选择的 hashcat 目录。除内置 `rockyou.txt` 外，其他字典文件建议放在用户自己的目录中，并在界面里通过“字典目录”选择。
 
 ## 扩展转换器
 

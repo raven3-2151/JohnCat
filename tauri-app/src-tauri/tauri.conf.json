@@ -28,16 +28,6 @@
   },
   "bundle": {
     "active": true,
-    "targets": "nsis",
-    "externalBin": [
-      "binaries/johncat-sidecar"
-    ],
-    "resources": [
-      "../public/assets",
-      "../../john_converters",
-      "../../dictionary",
-      "../../README.md",
-      "../../LICENSE"
-    ]
+    "targets": "nsis"
   }
 }

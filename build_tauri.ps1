@@ -37,65 +37,32 @@ function Assert-LastExitCode {
     }
 }
 
-function Copy-PortablePackage {
+function Copy-SingleFilePackage {
     param(
         [string]$ReleaseDir,
-        [string]$OutputDir,
-        [switch]$SkipDictionary
+        [string]$OutputExe
     )
 
     $distDir = Join-Path $ScriptDir "dist"
     $resolvedDist = [System.IO.Path]::GetFullPath($distDir)
-    $resolvedOutput = [System.IO.Path]::GetFullPath($OutputDir)
+    $resolvedOutput = [System.IO.Path]::GetFullPath($OutputExe)
     $distPrefix = $resolvedDist.TrimEnd('\') + '\'
     if (-not $resolvedOutput.StartsWith($distPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
         throw "Refusing to clean output outside dist/: $resolvedOutput"
     }
 
     $appExe = Join-Path $ReleaseDir "johncat.exe"
-    $sidecarExe = Join-Path $ReleaseDir "johncat-sidecar.exe"
     if (-not (Test-Path $appExe)) {
         throw "Tauri app executable was not found: $appExe"
     }
-    if (-not (Test-Path $sidecarExe)) {
-        throw "Tauri sidecar executable was not found: $sidecarExe"
-    }
 
-    Remove-Item -LiteralPath $OutputDir -Recurse -Force -ErrorAction SilentlyContinue
-    New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
+    New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+    Copy-Item -LiteralPath $appExe -Destination $OutputExe -Force
 
-    Copy-Item -LiteralPath $appExe -Destination $OutputDir -Force
-    Copy-Item -LiteralPath $sidecarExe -Destination $OutputDir -Force
-
-    foreach ($fileName in @("README.md", "LICENSE")) {
-        $source = Join-Path $ScriptDir $fileName
-        if (Test-Path $source) {
-            Copy-Item -LiteralPath $source -Destination $OutputDir -Force
-        }
-    }
-
-    $johnConvertersSource = Join-Path $ScriptDir "john_converters"
-    if (Test-Path $johnConvertersSource) {
-        Copy-Item -LiteralPath $johnConvertersSource -Destination (Join-Path $OutputDir "john_converters") -Recurse -Force
-    }
-
-    $assetsSource = Join-Path $ScriptDir "assets"
-    if (Test-Path $assetsSource) {
-        Copy-Item -LiteralPath $assetsSource -Destination (Join-Path $OutputDir "assets") -Recurse -Force
-    }
-
-    if (-not $SkipDictionary) {
-        $dictionarySource = Join-Path $ScriptDir "dictionary"
-        if (Test-Path $dictionarySource) {
-            Copy-Item -LiteralPath $dictionarySource -Destination (Join-Path $OutputDir "dictionary") -Recurse -Force
-        } else {
-            Write-Warning "dictionary/ was not found; portable package will not include wordlists."
-        }
-    }
-
-    $hashcatSource = Join-Path $ScriptDir "hashcat"
-    if (Test-Path $hashcatSource) {
-        Copy-Item -LiteralPath $hashcatSource -Destination (Join-Path $OutputDir "hashcat") -Recurse -Force
+    $oldPortableDir = Join-Path $distDir "JohnCat-tauri-portable"
+    $resolvedOldPortable = [System.IO.Path]::GetFullPath($oldPortableDir)
+    if ($resolvedOldPortable.StartsWith($distPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        Remove-Item -LiteralPath $oldPortableDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
@@ -103,6 +70,14 @@ Require-Command "node" "Install Node.js and restart the terminal."
 Require-Command "npm" "Install npm and restart the terminal."
 Require-Command "rustc" "Install Rust from https://rustup.rs/ and restart the terminal."
 Require-Command "cargo" "Install Rust from https://rustup.rs/ and restart the terminal."
+
+$DictionaryFile = Join-Path $ScriptDir "dictionary\rockyou.txt"
+if (-not (Test-Path $DictionaryFile)) {
+    throw "Missing bundled dictionary input: $DictionaryFile"
+}
+if ($SkipDictionary) {
+    Write-Warning "-SkipDictionary is ignored for the single-file build because rockyou.txt is embedded into johncat.exe."
+}
 
 if (-not (Test-Path $VenvPy)) {
     Write-Step "Creating virtual environment"
@@ -178,10 +153,6 @@ try {
         throw "Tauri CLI was not found: $TauriCli"
     }
 
-    if ($SkipDictionary) {
-        Write-Warning "Tauri config currently bundles dictionary/. Remove ../../dictionary from tauri.conf.json if you want a small package."
-    }
-
     if ($Dev) {
         Write-Step "Starting Tauri dev"
         & $TauriCli dev
@@ -199,11 +170,11 @@ try {
         & $TauriCli @tauriBuildArgs
         Assert-LastExitCode "Building Tauri package"
 
-        Write-Step "Creating portable package"
+        Write-Step "Creating single-file package"
         $releaseDir = Join-Path $TauriDir "src-tauri\target\release"
-        $portableDir = Join-Path $ScriptDir "dist\JohnCat-tauri-portable"
-        Copy-PortablePackage -ReleaseDir $releaseDir -OutputDir $portableDir -SkipDictionary:$SkipDictionary
-        Write-Host "Portable package: $portableDir" -ForegroundColor Green
+        $singleExe = Join-Path $ScriptDir "dist\JohnCat.exe"
+        Copy-SingleFilePackage -ReleaseDir $releaseDir -OutputExe $singleExe
+        Write-Host "Single-file package: $singleExe" -ForegroundColor Green
     }
 } finally {
     Pop-Location

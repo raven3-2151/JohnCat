@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BuildScript = Join-Path $ScriptDir "build_tauri.ps1"
-$PortableDir = Join-Path $ScriptDir "dist\JohnCat-tauri-portable"
+$PackageExe = Join-Path $ScriptDir "dist\JohnCat.exe"
 
 function Write-Step {
     param([string]$Message)
@@ -39,15 +39,15 @@ try {
     }
 
     if (-not $Dev) {
-        if (-not (Test-Path $PortableDir)) {
-            throw "Portable package was not created: $PortableDir"
+        if (-not (Test-Path $PackageExe)) {
+            throw "Single-file package was not created: $PackageExe"
         }
 
         Write-Step "Package output"
-        Write-Host $PortableDir -ForegroundColor Green
+        Write-Host $PackageExe -ForegroundColor Green
 
         if (-not $NoOpen) {
-            Start-Process explorer.exe -ArgumentList "`"$PortableDir`""
+            Start-Process explorer.exe -ArgumentList "/select,`"$PackageExe`""
         }
     }
 
