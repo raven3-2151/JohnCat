@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="JohnCat logo">
+  <defs>
+    <linearGradient id="bg" x1="116" y1="92" x2="900" y2="940" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#17242c"/>
+      <stop offset="0.55" stop-color="#102027"/>
+      <stop offset="1" stop-color="#0b161b"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="298" y1="150" x2="720" y2="828" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2aa2a6"/>
+      <stop offset="0.55" stop-color="#1f6f82"/>
+      <stop offset="1" stop-color="#1d7f4f"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="258" y1="280" x2="766" y2="668" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f8fcfd"/>
+      <stop offset="1" stop-color="#dfeaed"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="420" y1="610" x2="712" y2="830" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f5d35d"/>
+      <stop offset="1" stop-color="#c98b1f"/>
+    </linearGradient>
+    <filter id="shadow" x="-18%" y="-18%" width="136%" height="140%">
+      <feDropShadow dx="0" dy="28" stdDeviation="34" flood-color="#061014" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" rx="216" fill="url(#bg)"/>
+  <path d="M110 748C235 692 360 746 478 694C612 635 640 474 786 500C868 515 925 570 1024 546V1024H110Z" fill="#1f6f82" opacity="0.14"/>
+  <path d="M0 216C152 142 300 184 430 226C590 278 710 128 1024 202V0H0Z" fill="#2aa2a6" opacity="0.12"/>
+
+  <g opacity="0.18" stroke="#7ccbd0" stroke-width="10" stroke-linecap="round">
+    <path d="M164 302H250"/>
+    <path d="M774 292H860"/>
+    <path d="M148 712H234"/>
+    <path d="M790 730H876"/>
+  </g>
+
+  <g filter="url(#shadow)">
+    <path d="M512 118L746 210V456C746 635 646 767 512 846C378 767 278 635 278 456V210L512 118Z" fill="#0f1e25" stroke="url(#shield)" stroke-width="30" stroke-linejoin="round"/>
+    <path d="M382 206L430 126L494 184H530L594 126L642 206" fill="#0f1e25" stroke="url(#shield)" stroke-width="30" stroke-linejoin="round"/>
+    <path d="M512 174L692 246V458C692 598 618 704 512 776C406 704 332 598 332 458V246L512 174Z" fill="#122931" stroke="#254652" stroke-width="10"/>
+
+    <rect x="250" y="300" width="524" height="338" rx="52" fill="url(#screen)"/>
+    <rect x="286" y="342" width="452" height="250" rx="30" fill="#111b21"/>
+    <rect x="286" y="342" width="452" height="54" rx="30" fill="#24353d"/>
+    <circle cx="332" cy="369" r="10" fill="#ef6d65"/>
+    <circle cx="366" cy="369" r="10" fill="#f2c55c"/>
+    <circle cx="400" cy="369" r="10" fill="#57c878"/>
+
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M344 454L388 492L344 530" stroke="#6fe3c0" stroke-width="26"/>
+      <path d="M426 532H552" stroke="#d7f6f0" stroke-width="24"/>
+      <path d="M596 430L558 568" stroke="#2aa2a6" stroke-width="20"/>
+      <path d="M662 430L624 568" stroke="#2aa2a6" stroke-width="20"/>
+      <path d="M542 472H694" stroke="#2aa2a6" stroke-width="18"/>
+      <path d="M526 526H678" stroke="#2aa2a6" stroke-width="18"/>
+    </g>
+
+    <g transform="translate(442 642)">
+      <circle cx="72" cy="72" r="48" fill="none" stroke="url(#gold)" stroke-width="34"/>
+      <path d="M120 72H298" stroke="url(#gold)" stroke-width="34" stroke-linecap="round"/>
+      <path d="M232 72V132" stroke="#c98b1f" stroke-width="30" stroke-linecap="round"/>
+      <path d="M282 72V112" stroke="#c98b1f" stroke-width="30" stroke-linecap="round"/>
+      <circle cx="72" cy="72" r="13" fill="#f5d35d"/>
+    </g>
+  </g>
+</svg>

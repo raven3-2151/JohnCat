@@ -1,0 +1,47 @@
+MIT License
+
+Copyright (c) 2026 JohnCat contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-party notices
+===================
+
+This license applies to the JohnCat source files and documentation
+unless a file says otherwise.
+
+john_converters/scripts/ and john_converters/sources/ include converter code
+copied from John the Ripper Jumbo. Those files keep their original notices,
+including the per-file copyright and redistribution terms. Upstream license
+copies are kept in john_converters/third_party/.
+
+john_converters/scripts/office2john.py includes this notice:
+
+  Copyright (c) 2012-2013 Dhiru Kholia <dhiru at openwall.com>
+  Copyright (c) 2013-2026 magnum
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted.
+
+hashcat is not bundled with this project. If you install or redistribute
+hashcat, follow hashcat's own license terms.
+
+The dictionary/ directory may contain third-party wordlists or public password
+datasets. These data files are not relicensed by this MIT license. Check and
+preserve their source terms before redistributing them.

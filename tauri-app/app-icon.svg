@@ -1,0 +1,51 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="JohnCat logo">
+  <defs>
+    <linearGradient id="bg" x1="118" y1="82" x2="912" y2="936" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f8fcfb"/>
+      <stop offset="0.48" stop-color="#edf7f4"/>
+      <stop offset="1" stop-color="#dceef6"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1="280" y1="154" x2="712" y2="820" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e3eef2"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="274" y1="274" x2="710" y2="670" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0f6683"/>
+      <stop offset="1" stop-color="#18764a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="545" y1="585" x2="870" y2="812" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f2c94c"/>
+      <stop offset="1" stop-color="#c78316"/>
+    </linearGradient>
+    <filter id="shadow" x="-18%" y="-20%" width="136%" height="144%">
+      <feDropShadow dx="0" dy="34" stdDeviation="38" flood-color="#0e2c36" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+  <path d="M0 744C122 694 221 724 332 668C462 603 521 446 676 472C800 492 842 608 1024 560V1024H0Z" fill="#cce8dc" opacity="0.72"/>
+  <path d="M0 212C132 142 269 151 401 214C552 286 670 112 1024 202V0H0Z" fill="#dcecf7" opacity="0.82"/>
+
+  <g filter="url(#shadow)">
+    <path d="M318 152H604L750 298V724C750 784 708 828 648 828H318C258 828 216 784 216 724V260C216 200 258 152 318 152Z" fill="url(#sheet)" stroke="#b6cdd8" stroke-width="18" stroke-linejoin="round"/>
+    <path d="M598 162V282C598 304 616 322 638 322H740" fill="#dceaf0" stroke="#b6cdd8" stroke-width="18" stroke-linejoin="round"/>
+    <rect x="306" y="360" width="236" height="34" rx="17" fill="#8db0bd"/>
+    <rect x="306" y="456" width="322" height="34" rx="17" fill="#b0c8d0"/>
+    <rect x="306" y="552" width="252" height="34" rx="17" fill="#c5d6dc"/>
+  </g>
+
+  <g fill="none" stroke="url(#teal)" stroke-linecap="round" stroke-width="38">
+    <path d="M424 254L332 680"/>
+    <path d="M574 254L482 680"/>
+    <path d="M286 394H628"/>
+    <path d="M262 542H604"/>
+  </g>
+
+  <g transform="translate(556 610) rotate(-24)">
+    <circle cx="86" cy="86" r="62" fill="none" stroke="url(#gold)" stroke-width="46"/>
+    <path d="M148 86H390" stroke="url(#gold)" stroke-width="46" stroke-linecap="round"/>
+    <path d="M282 86V166" stroke="#c78316" stroke-width="40" stroke-linecap="round"/>
+    <path d="M356 86V144" stroke="#c78316" stroke-width="40" stroke-linecap="round"/>
+  </g>
+</svg>
+

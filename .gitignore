@@ -1,0 +1,44 @@
+# OS / editor
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Node / frontend
+tauri-app/node_modules/
+tauri-app/dist/
+tauri-app/vite-stdout.log
+tauri-app/vite-stderr.log
+
+# Rust / Tauri build output
+tauri-app/src-tauri/target/
+tauri-app/src-tauri/binaries/*.exe
+
+# Packaging / generated output
+build/
+dist/
+*.log
+
+# Local runtime artifacts
+hashcat/
+*.potfile
+*.restore
+tmp-*.txt
+
+# Local secrets / env
+.env
+.env.*
+*.pem
+*.key
+
+# Large local wordlists
+dictionary/*.txt
+!dictionary/README.md
