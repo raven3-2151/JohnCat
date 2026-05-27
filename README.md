@@ -6,7 +6,7 @@
 
 JohnCat 是一个本地 John-to-hashcat 工作台。它把 John Jumbo 的 `*2john` 提取结果识别为 hashcat 可用的 hash 和 `-m` 模式，并生成可复制运行的 hashcat 命令。
 
-当前已接入 Office、ZIP 和一批 Python 版 John 转换器；RAR、KeePass、BitLocker、RACF、GPG 现已优先走 Python，并保留已编译转换器作为兜底。OpenVMS UAF 也已补上 Python 转换脚本，可提取 `$V$` John 哈希。
+当前已接入 Office、ZIP/ZIPX、7z、ZIP/7z SFX EXE 和一批 Python 版 John 转换器；RAR、KeePass、BitLocker、RACF、GPG 现已优先走 Python，并保留已编译转换器作为兜底。OpenVMS UAF 也已补上 Python 转换脚本，可提取 `$V$` John 哈希。
 
 ## 软件界面
 

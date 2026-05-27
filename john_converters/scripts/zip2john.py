@@ -157,8 +157,18 @@ def _central_directory_info(data: bytes) -> tuple[int, int]:
     return total_records, cd_offset
 
 
+def _zip_payload_offset(data: bytes) -> int:
+    offset = data.find(b"PK\x03\x04")
+    return offset if offset >= 0 else 0
+
+
 def _read_central_entries(data: bytes) -> list[ZipEntry]:
     total_records, offset = _central_directory_info(data)
+    payload_offset = _zip_payload_offset(data)
+    if (offset + 4 > len(data) or data[offset : offset + 4] != b"PK\x01\x02") and payload_offset:
+        adjusted = payload_offset + offset
+        if adjusted + 4 <= len(data) and data[adjusted : adjusted + 4] == b"PK\x01\x02":
+            offset = adjusted
     entries: list[ZipEntry] = []
 
     for _ in range(total_records):
@@ -213,6 +223,11 @@ def _read_central_entries(data: bytes) -> list[ZipEntry]:
 
 def _load_local_entry(data: bytes, entry: ZipEntry) -> ZipEntry:
     offset = entry.local_header_offset
+    payload_offset = _zip_payload_offset(data)
+    if (offset + 4 > len(data) or data[offset : offset + 4] != b"PK\x03\x04") and payload_offset:
+        adjusted = payload_offset + offset
+        if adjusted + 4 <= len(data) and data[adjusted : adjusted + 4] == b"PK\x03\x04":
+            offset = adjusted
     if offset + 30 > len(data) or data[offset : offset + 4] != b"PK\x03\x04":
         raise ZipFormatError(f"Did not find local file header for {entry.file_name} at {offset}.")
 
@@ -244,6 +259,7 @@ def _load_local_entry(data: bytes, entry: ZipEntry) -> ZipEntry:
         mod_time=mod_time,
         mod_date=mod_date,
         file_name=_decode_name(raw_name, flags) if raw_name else entry.file_name,
+        local_header_offset=offset,
         data_offset=extra_end,
         local_name_length=name_len,
         local_extra_length=extra_len,

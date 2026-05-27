@@ -337,7 +337,10 @@ def converter_unavailable_message(converter: JohnConverter) -> str:
         )
 
     if converter.runner == "script-only":
-        return f"{converter.label} Python script is bundled at john_converters/{converter.script_name}, but JohnCat cannot generate a direct hashcat command for this format yet. {converter.notes}"
+        return (
+            f"{converter.label} Python 转换脚本已放在 john_converters/{converter.script_name}，"
+            f"但当前 JohnCat 还不能为该格式生成可直接运行的 hashcat 命令。{converter.notes}"
+        )
 
     if converter.runner == "executable":
         source = f"john_converters/{converter.source_name}" if converter.source_name else "John Jumbo src"

@@ -129,6 +129,7 @@ $johnConvertersSpec = "$JohnConvertersSourceDir;john_converters"
     --specpath $sidecarSpecDir `
     --hidden-import john_converters.scripts.office2john `
     --hidden-import john_converters.scripts.zip2john `
+    --hidden-import py7zr `
     --add-data $johnConvertersSpec `
     (Join-Path $ScriptDir "johncat_sidecar.py")
 Assert-LastExitCode "Building Python sidecar"
