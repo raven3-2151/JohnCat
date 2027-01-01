@@ -506,8 +506,8 @@ def build_clear_cache_command(args: argparse.Namespace | SimpleNamespace) -> str
 def resolve_hash_dir(args) -> Path:
     hc = getattr(args, "hashcat", "") or ""
     if hc and any(sep in hc for sep in ("\\", "/", ":")):
-        return Path(hc).parent
-    return Path.cwd()
+        return Path(hc).parent / "hashtxt"
+    return Path.cwd() / "hashtxt"
 
 
 def save_hash_file(hash_value: str, hash_dir: Path, base: str = "hash") -> Path:

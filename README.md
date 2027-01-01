@@ -16,7 +16,7 @@ This is a PyQt6 port of the original [JohnCat](https://github.com/Cava1i/JohnCat
 - Choose the hashcat device from a list parsed from `hashcat -I`
 - Configure mask / incremental attacks with min/max length and custom charsets
 - File pickers for the hashcat executable and wordlist
-- Extracted hashes are saved to timestamped files (hash_YYYYMMDD_HHMMSS.txt) next to hashcat.exe and passed by path (avoids the Windows command-line length limit; use --inline-hash for legacy behavior)
+- Extracted hashes are saved to timestamped files (hash_YYYYMMDD_HHMMSS.txt) in a hashtxt/ subfolder next to hashcat.exe and passed by path (avoids the Windows command-line length limit; use --inline-hash for legacy behavior)
 - Extracted hashes are saved to timestamped files (e.g. hash_YYYYMMDD_HHMMSS.txt) next to hashcat.exe and passed by path (avoids the Windows command-line length limit; use --inline-hash for legacy behavior)
 
 ## Requirements
