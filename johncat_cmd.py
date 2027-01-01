@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from johncat_cli_i18n import _t
 import contextlib
 import importlib
 import io
@@ -90,13 +91,13 @@ def parse_john_hash(text: str) -> ParsedHash:
                 raw_output=stripped,
             )
 
-    raise ValueError("没有在输入中找到 John/hashcat 可识别的 hash 标记")
+    raise ValueError(_t("err_no_marker"))
 
 
 def parse_office_hash(text: str) -> ParsedHash:
     parsed = parse_john_hash(text)
     if parsed.format_id and parsed.format_id != "office":
-        raise ValueError(f"输入不是 Office hash，而是 {parsed.format_name or parsed.format_id}")
+        raise ValueError(_t("err_not_office").format(parsed.format_name or parsed.format_id))
     return parsed
 
 
@@ -117,17 +118,17 @@ def detect_office_mode(hash_value: str, variant: str = "normal") -> ModeInfo | N
                 return ModeInfo(9710, "Office 97-2003, MD5 + RC4, collider #1", "office", "Microsoft Office", "direct")
             if version == 3:
                 return ModeInfo(9810, "Office 97-2003, SHA1 + RC4, collider #1", "office", "Microsoft Office", "direct")
-            raise ValueError("collider #1 只适用于 oldoffice$0/$1 或 oldoffice$3")
+            raise ValueError(_t("err_collider1_oldoffice"))
         elif variant == "collider2":
             if version in (0, 1):
                 return ModeInfo(9720, "Office 97-2003, MD5 + RC4, collider #2", "office", "Microsoft Office", "direct")
             if version == 3:
                 return ModeInfo(9820, "Office 97-2003, SHA1 + RC4, collider #2", "office", "Microsoft Office", "direct")
-            raise ValueError("collider #2 只适用于 oldoffice$0/$1 或 oldoffice$3")
-        raise ValueError(f"无法自动识别 oldoffice${version} 对应的 hashcat -m")
+            raise ValueError(_t("err_collider2_oldoffice"))
+        raise ValueError(_t("err_oldoffice_version").format(version))
 
     if variant in {"collider1", "collider2"}:
-        raise ValueError("collider 模式只适用于 MS Office <= 2003 的 $oldoffice$ hash")
+        raise ValueError(_t("err_collider_oldoffice_only"))
 
     if re.match(r"^\$office\$2016\$\d+\$", hash_value):
         return ModeInfo(25300, "MS Office 2016 - SheetProtection", "office", "Microsoft Office", "direct")
@@ -141,7 +142,7 @@ def detect_office_mode(hash_value: str, variant: str = "normal") -> ModeInfo | N
             return ModeInfo(9500, "Office 2010", "office", "Microsoft Office", "direct")
         if version in {"2013", "2016", "2019", "2021", "365"}:
             return ModeInfo(9600, "Office 2013/2016/2019/2021/365", "office", "Microsoft Office", "direct")
-        raise ValueError(f"无法自动识别 Office {version} 对应的 hashcat -m")
+        raise ValueError(_t("err_office_version").format(version))
 
     return None
 
@@ -153,7 +154,7 @@ def detect_hashcat_mode(hash_value: str, variant: str = "normal") -> ModeInfo:
 
     matches = find_matches(hash_value)
     if not matches:
-        raise ValueError("无法识别 hash 类型；后续可在 john_converters/catalog 中补充 marker 或手动指定 -m")
+        raise ValueError(_t("err_hash_type"))
 
     item = matches[0]
     fmt = item["format"]
@@ -171,7 +172,7 @@ def detect_hashcat_mode(hash_value: str, variant: str = "normal") -> ModeInfo:
         )
 
     candidate_text = ", ".join(f"-m {mode.get('mode')} {mode.get('name')}" for mode in candidates)
-    raise ValueError(f"{fmt.get('name')} 需要根据子格式选择 hashcat 模式：{candidate_text}")
+    raise ValueError(_t("err_subformat_select").format(fmt.get('name'), candidate_text))
 
 
 def print_supported_modes() -> None:
@@ -198,7 +199,7 @@ def run_office2john(office_file: Path, office2john: Path) -> ParsedHash:
         return parsed_converter_output(output, office_file)
 
     if not office2john.exists():
-        raise FileNotFoundError(f"找不到 office2john.py: {office2john}")
+        raise FileNotFoundError(_t("err_no_office2john").format(office2john))
 
     proc = subprocess.run(
         [sys.executable, str(office2john), str(office_file)],
@@ -208,6 +209,7 @@ def run_office2john(office_file: Path, office2john: Path) -> ParsedHash:
         encoding="utf-8",
         errors="replace",
         env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
     )
 
     output = "\n".join(part for part in (proc.stdout, proc.stderr) if part)
@@ -220,10 +222,10 @@ def run_office2john(office_file: Path, office2john: Path) -> ParsedHash:
     if proc.returncode != 0:
         missing_olefile = "olefile python module is missing" in output
         if missing_olefile:
-            raise RuntimeError("office2john.py 缺少 olefile 依赖，请先运行：python -m pip install olefile")
-        raise RuntimeError(f"office2john.py 执行失败：\n{output.strip()}")
+            raise RuntimeError(_t("err_office2john_no_olefile"))
+        raise RuntimeError(_t("err_office2john_failed").format(output.strip()))
 
-    raise ValueError("office2john.py 没有输出可识别的 Office hash")
+    raise ValueError(_t("err_office2john_no_hash"))
 
 
 def run_bundled_office2john(office_file: Path) -> str:
@@ -244,8 +246,8 @@ def run_bundled_office2john(office_file: Path) -> str:
 
         missing_olefile = "olefile python module is missing" in output
         if missing_olefile:
-            raise RuntimeError("office2john.py 缺少 olefile 依赖，请先运行：python -m pip install olefile")
-        raise RuntimeError(f"office2john.py 执行失败：\n{output.strip()}")
+            raise RuntimeError(_t("err_office2john_no_olefile"))
+        raise RuntimeError(_t("err_office2john_failed").format(output.strip()))
 
     return output
 
@@ -260,7 +262,7 @@ def system_exit_status(exc: SystemExit) -> int:
 
 def run_python_script_converter(input_file: Path, script_path: Path) -> ParsedHash:
     if not script_path.exists():
-        raise FileNotFoundError(f"找不到 John 转换脚本：{script_path}")
+        raise FileNotFoundError(_t("err_no_converter_script").format(script_path))
 
     stdout = io.StringIO()
     stderr = io.StringIO()
@@ -289,10 +291,10 @@ def run_python_script_converter(input_file: Path, script_path: Path) -> ParsedHa
     except ValueError:
         if runtime_error:
             detail = f"\n{output.strip()}" if output.strip() else ""
-            raise RuntimeError(f"{script_path.name} 执行失败：{runtime_error}{detail}") from runtime_error
+            raise RuntimeError(_t("err_script_failed").format(script_path.name, runtime_error, detail)) from runtime_error
         if return_code != 0:
-            raise RuntimeError(f"{script_path.name} 执行失败，退出码 {return_code}：\n{output.strip()}")
-        raise ValueError(f"{script_path.name} 没有输出可识别的 John/hashcat hash：\n{output.strip()}")
+            raise RuntimeError(_t("err_script_failed_rc").format(script_path.name, return_code, output.strip()))
+        raise ValueError(_t("err_script_no_hash").format(script_path.name, output.strip()))
 
 
 def run_preferred_python_converter(input_file: Path, converter: JohnConverter) -> ParsedHash:
@@ -309,7 +311,7 @@ def run_preferred_python_converter(input_file: Path, converter: JohnConverter) -
 
 def run_executable_converter(input_file: Path, binary_path: Path) -> ParsedHash:
     if not binary_path.exists():
-        raise FileNotFoundError(f"找不到 John 转换器可执行文件：{binary_path}")
+        raise FileNotFoundError(_t("err_no_converter_binary").format(binary_path))
 
     proc = subprocess.run(
         [str(binary_path), str(input_file)],
@@ -319,51 +321,48 @@ def run_executable_converter(input_file: Path, binary_path: Path) -> ParsedHash:
         encoding="utf-8",
         errors="replace",
         cwd=str(binary_path.parent),
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
     )
     output = "\n".join(part for part in (proc.stdout, proc.stderr) if part)
     try:
         return parsed_converter_output(output, input_file)
     except ValueError:
         if proc.returncode != 0:
-            raise RuntimeError(f"{binary_path.name} 执行失败，退出码 {proc.returncode}：\n{output.strip()}")
-        raise ValueError(f"{binary_path.name} 没有输出可识别的 John/hashcat hash：\n{output.strip()}")
+            raise RuntimeError(_t("err_binary_failed_rc").format(binary_path.name, proc.returncode, output.strip()))
+        raise ValueError(_t("err_binary_no_hash").format(binary_path.name, output.strip()))
 
 
 def converter_unavailable_message(converter: JohnConverter) -> str:
     if converter.runner == "perl-script":
         return (
-            f"{converter.label} 转换脚本已复制到 john_converters/{converter.script_name}，"
-            "但当前还没有打包 Perl 运行时。后续可以接入 Perl，或改用编译后的可执行转换器。"
+            _t("conv_no_perl").format(converter.label, converter.script_name)
         )
 
     if converter.runner == "script-only":
         return (
-            f"{converter.label} Python 转换脚本已放在 john_converters/{converter.script_name}，"
-            f"但当前 JohnCat 还不能为该格式生成可直接运行的 hashcat 命令。{converter.notes}"
+            _t("conv_py_not_ready").format(converter.label, converter.script_name, converter.notes)
         )
 
     if converter.runner == "executable":
         source = f"john_converters/{converter.source_name}" if converter.source_name else "John Jumbo src"
         binary = f"john_converters/{converter.binary_name}" if converter.binary_name else "john_converters/bin/"
         return (
-            f"{converter.label} 转换器源码已复制到 {source}，但还没有可运行的 {binary}。"
-            "请先从 John Jumbo 编译对应转换器，再把 exe 放入 john_converters/bin。"
+            _t("conv_src_only").format(converter.label, source, binary)
         )
 
     if converter.runner == "compiled-only":
         binary = f"john_converters/{converter.binary_name}" if converter.binary_name else "john_converters/bin/"
         return (
-            f"{converter.label} 转换器已编译到 {binary}，"
-            f"但当前 JohnCat 不会自动为该输出生成 hashcat 命令。{converter.notes}"
+            _t("conv_binary_not_supported").format(converter.label, binary, converter.notes)
         )
 
-    return f"{converter.label} 转换器已登记，但当前状态为 {converter.status}，尚不可运行。"
+    return _t("conv_registered_not_ready").format(converter.label, converter.status)
 
 
 def run_converter_for_file(input_file: Path) -> ParsedHash:
     converter = converter_for_path(input_file)
     if not converter:
-        raise ValueError(f"暂未接入该文件类型的 John 转换器：{input_file.suffix or input_file.name}")
+        raise ValueError(_t("err_no_converter_for_type").format(input_file.suffix or input_file.name))
 
     if converter.id == "office":
         return run_office2john(input_file, office2john_script_path())
@@ -449,15 +448,15 @@ def build_command(args: argparse.Namespace | SimpleNamespace, parsed: ParsedHash
 
     if attack == "0":
         if not wordlist:
-            raise ValueError("字典攻击 -a 0 需要选择字典文件")
+            raise ValueError(_t("err_dict_attack_wordlist"))
         command.append(quote_argument(wordlist, shell))
     elif attack == "6":
         if not wordlist:
-            raise ValueError("混合攻击 -a 6 需要选择字典文件")
+            raise ValueError(_t("err_hybrid6_wordlist"))
         command.extend([quote_argument(wordlist, shell), mask])
     elif attack == "7":
         if not wordlist:
-            raise ValueError("混合攻击 -a 7 需要选择字典文件")
+            raise ValueError(_t("err_hybrid7_wordlist"))
         command.extend([mask, quote_argument(wordlist, shell)])
     else:
         command.append(mask)
@@ -514,7 +513,7 @@ def read_input(args: argparse.Namespace) -> ParsedHash:
 
     stdin_text = sys.stdin.read()
     if not stdin_text.strip():
-        raise ValueError("请提供文件路径、John 输出行，或通过标准输入传入 hash")
+        raise ValueError(_t("err_no_input"))
     return parse_john_hash(stdin_text)
 
 
@@ -523,33 +522,33 @@ def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="JohnCat: turn John extractor output into hashcat commands."
     )
-    parser.add_argument("input", nargs="*", help="文件路径或 John 输出行，例如 file.xls:$oldoffice$4*...")
-    parser.add_argument("--hash-line", help="直接传入 John 输出的一整行")
-    parser.add_argument("--hash", help="直接传入纯 hash")
-    parser.add_argument("-m", "--mode", type=int, help="手动指定 hashcat 模式；不填则自动识别")
+    parser.add_argument("input", nargs="*", help=_t("arg_input"))
+    parser.add_argument("--hash-line", help=_t("arg_hash_line"))
+    parser.add_argument("--hash", help=_t("arg_hash"))
+    parser.add_argument("-m", "--mode", type=int, help=_t("arg_mode"))
     parser.add_argument(
         "--variant",
         choices=("normal", "collider1", "collider2", "sheet-protection"),
         default="normal",
-        help="Office 变体；非 Office hash 使用 normal",
+        help=_t("arg_variant"),
     )
-    parser.add_argument("-d", "--device", default=config["device"], help=f"hashcat 设备编号，默认 {config['device']}")
-    parser.add_argument("-a", "--attack", default=config["attack"], help=f"hashcat 攻击模式，默认 {config['attack']}")
-    parser.add_argument("-1", "--charset1", default=config["charset1"], help=f"自定义字符集 ?1，默认 {config['charset1']}")
-    parser.add_argument("-2", "--charset2", default=config["charset2"], help="自定义字符集 ?2")
-    parser.add_argument("-3", "--charset3", default=config["charset3"], help="自定义字符集 ?3")
-    parser.add_argument("-4", "--charset4", default=config["charset4"], help="自定义字符集 ?4")
-    parser.add_argument("--mask", default=config["mask"], help=f"掩码，默认 {config['mask']}")
-    parser.add_argument("--wordlist", "--dict", default=config["default_wordlist"], help=f"字典文件路径，默认 {config['default_wordlist']}")
-    parser.add_argument("--shell", choices=("cmd", "powershell", "powershell-stop"), default=config["shell"], help=f"输出命令适配的 shell，默认 {config['shell']}")
-    parser.add_argument("--hashcat", default=hashcat_command_from_path(config["hashcat_path"]), help="hashcat 程序名或完整路径")
-    parser.add_argument("-w", "--workload", default=config["workload"] or None, help="hashcat 工作负载，例如 3 或 4")
-    parser.add_argument("-o", "--outfile", default=config["outfile"] or None, help="hashcat 输出文件路径")
-    parser.add_argument("--show-cache", action="store_true", help="生成 hashcat --show 命令，查看当前 hash 的 potfile 缓存结果")
-    parser.add_argument("--clear-cache", action="store_true", help="生成清除 hashcat.potfile 缓存的命令；可配合 --potfile-path")
-    parser.add_argument("--potfile-path", default="", help="自定义 hashcat potfile 路径；用于 --show-cache 或 --clear-cache")
-    parser.add_argument("--list-modes", action="store_true", help="列出支持的 hashcat 模式和 catalog 格式")
-    parser.add_argument("--only-command", action="store_true", help="只打印最终命令")
+    parser.add_argument("-d", "--device", default=config["device"], help=_t("arg_device").format(config["device"]))
+    parser.add_argument("-a", "--attack", default=config["attack"], help=_t("arg_attack").format(config["attack"]))
+    parser.add_argument("-1", "--charset1", default=config["charset1"], help=_t("arg_charset1").format(config["charset1"]))
+    parser.add_argument("-2", "--charset2", default=config["charset2"], help=_t("arg_charset2"))
+    parser.add_argument("-3", "--charset3", default=config["charset3"], help=_t("arg_charset3"))
+    parser.add_argument("-4", "--charset4", default=config["charset4"], help=_t("arg_charset4"))
+    parser.add_argument("--mask", default=config["mask"], help=_t("arg_mask").format(config["mask"]))
+    parser.add_argument("--wordlist", "--dict", default=config["default_wordlist"], help=_t("arg_wordlist").format(config["default_wordlist"]))
+    parser.add_argument("--shell", choices=("cmd", "powershell", "powershell-stop"), default=config["shell"], help=_t("arg_shell").format(config["shell"]))
+    parser.add_argument("--hashcat", default=hashcat_command_from_path(config["hashcat_path"]), help=_t("arg_hashcat"))
+    parser.add_argument("-w", "--workload", default=config["workload"] or None, help=_t("arg_workload"))
+    parser.add_argument("-o", "--outfile", default=config["outfile"] or None, help=_t("arg_outfile"))
+    parser.add_argument("--show-cache", action="store_true", help=_t("arg_show_cache"))
+    parser.add_argument("--clear-cache", action="store_true", help=_t("arg_clear_cache"))
+    parser.add_argument("--potfile-path", default="", help=_t("arg_potfile_path"))
+    parser.add_argument("--list-modes", action="store_true", help=_t("arg_list_modes"))
+    parser.add_argument("--only-command", action="store_true", help=_t("arg_only_command"))
     return parser
 
 
@@ -563,12 +562,12 @@ def main() -> int:
 
     if args.clear_cache:
         command = build_clear_cache_command(args)
-        print(command if args.only_command else f"[+] 清除 hashcat potfile 缓存命令：\n{command}")
+        print(command if args.only_command else f"{_t('clear_cache')}\n{command}")
         return 0
 
     try:
         parsed = read_input(args)
-        mode_info = ModeInfo(args.mode, "手动指定") if args.mode else detect_hashcat_mode(parsed.value, args.variant)
+        mode_info = ModeInfo(args.mode, _t("msg_manual_mode")) if args.mode else detect_hashcat_mode(parsed.value, args.variant)
         command = build_show_cache_command(args, parsed, mode_info.mode) if args.show_cache else build_command(args, parsed, mode_info.mode)
     except Exception as exc:
         print(f"[!] {exc}", file=sys.stderr)
@@ -579,11 +578,11 @@ def main() -> int:
         return 0
 
     if parsed.source:
-        print(f"[+] 来源: {parsed.source}")
+        print(_t("msg_source").format(parsed.source))
     if parsed.format_name:
-        print(f"[+] 类型: {parsed.format_name}")
+        print(_t("msg_type").format(parsed.format_name))
     print(f"[+] hashcat -m: {mode_info.mode} ({mode_info.description})")
-    print("[+] 命令：")
+    print(_t("msg_command"))
     print(command)
     return 0
 

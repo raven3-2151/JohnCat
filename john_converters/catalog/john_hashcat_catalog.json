@@ -1,1403 +1,1395 @@
-﻿{
-    "schema_version":  1,
-    "generated_on":  "2026-05-24",
-    "john_root":  "reference-only",
-    "hashcat":  {
-                    "path":  "user-configured-hashcat",
-                    "version":  "v6.2.5"
-                },
-    "normalization":  {
-                          "john_output":  "Most 2john tools print source_name:hash. For hashcat, strip the leading source field and keep the hash from the first known marker.",
-                          "hashcat_username_fallback":  "For formats where source fields are useful or ambiguous, hashcat can also be tried with --username.",
-                          "powershell_note":  "Quote hashes containing $ with single quotes, or escape $ when using double quotes."
-                      },
-    "formats":  [
-                    {
-                        "id":  "office",
-                        "category":  "document",
-                        "name":  "Microsoft Office",
-                        "john_extractors":  [
-                                                "run/office2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.doc",
-                                       "*.docx",
-                                       "*.xls",
-                                       "*.xlsx",
-                                       "*.ppt",
-                                       "*.pptx"
-                                   ],
-                        "markers":  [
-                                        "$oldoffice$",
-                                        "$office$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  9700,
-                                                  "name":  "MS Office \u003c= 2003 $0/$1, MD5 + RC4"
-                                              },
-                                              {
-                                                  "mode":  9710,
-                                                  "name":  "MS Office \u003c= 2003 $0/$1 collider #1"
-                                              },
-                                              {
-                                                  "mode":  9720,
-                                                  "name":  "MS Office \u003c= 2003 $0/$1 collider #2"
-                                              },
-                                              {
-                                                  "mode":  9800,
-                                                  "name":  "MS Office \u003c= 2003 $3/$4, SHA1 + RC4"
-                                              },
-                                              {
-                                                  "mode":  9810,
-                                                  "name":  "MS Office \u003c= 2003 $3 collider #1"
-                                              },
-                                              {
-                                                  "mode":  9820,
-                                                  "name":  "MS Office \u003c= 2003 $3 collider #2"
-                                              },
-                                              {
-                                                  "mode":  9400,
-                                                  "name":  "MS Office 2007"
-                                              },
-                                              {
-                                                  "mode":  9500,
-                                                  "name":  "MS Office 2010"
-                                              },
-                                              {
-                                                  "mode":  9600,
-                                                  "name":  "MS Office 2013+"
-                                              },
-                                              {
-                                                  "mode":  25300,
-                                                  "name":  "MS Office 2016 SheetProtection"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "marker_and_version"
-                    },
-                    {
-                        "id":  "pdf",
-                        "category":  "document",
-                        "name":  "PDF",
-                        "john_extractors":  [
-                                                "run/pdf2john.pl",
-                                                "run/pdf2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.pdf"
-                                   ],
-                        "markers":  [
-                                        "$pdf$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  10400,
-                                                  "name":  "PDF 1.1 - 1.3"
-                                              },
-                                              {
-                                                  "mode":  10410,
-                                                  "name":  "PDF 1.1 - 1.3 collider #1"
-                                              },
-                                              {
-                                                  "mode":  10420,
-                                                  "name":  "PDF 1.1 - 1.3 collider #2"
-                                              },
-                                              {
-                                                  "mode":  10500,
-                                                  "name":  "PDF 1.4 - 1.6"
-                                              },
-                                              {
-                                                  "mode":  25400,
-                                                  "name":  "PDF 1.4 - 1.6 user and owner pass"
-                                              },
-                                              {
-                                                  "mode":  10600,
-                                                  "name":  "PDF 1.7 Level 3"
-                                              },
-                                              {
-                                                  "mode":  10700,
-                                                  "name":  "PDF 1.7 Level 8"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "pdf_revision_fields"
-                    },
-                    {
-                        "id":  "odf",
-                        "category":  "document",
-                        "name":  "LibreOffice / OpenDocument",
-                        "john_extractors":  [
-                                                "run/libreoffice2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.odt",
-                                       "*.ods",
-                                       "*.odp",
-                                       "*.odg",
-                                       "*.ott",
-                                       "*.ots"
-                                   ],
-                        "markers":  [
-                                        "$odf$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  18400,
-                                                  "name":  "ODF 1.2 SHA-256/AES"
-                                              },
-                                              {
-                                                  "mode":  18600,
-                                                  "name":  "ODF 1.1 SHA-1/Blowfish"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "odf_version_or_hashcat_identify"
-                    },
-                    {
-                        "id":  "iwork",
-                        "category":  "document",
-                        "name":  "Apple iWork",
-                        "john_extractors":  [
-                                                "run/iwork2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.pages",
-                                       "*.numbers",
-                                       "*.key"
-                                   ],
-                        "markers":  [
-                                        "$iwork$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  23300,
-                                                  "name":  "Apple iWork"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "apple_secure_notes",
-                        "category":  "document",
-                        "name":  "Apple Secure Notes",
-                        "john_extractors":  [
-                                                "run/applenotes2john.py"
-                                            ],
-                        "inputs":  [
-                                       "Notes sqlite stores"
-                                   ],
-                        "markers":  [
-                                        "$ASN$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  16200,
-                                                  "name":  "Apple Secure Notes"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "7zip",
-                        "category":  "archive",
-                        "name":  "7-Zip",
-                        "john_extractors":  [
-                                                "run/7z2john.pl"
-                                            ],
-                        "inputs":  [
-                                       "*.7z"
-                                   ],
-                        "markers":  [
-                                        "$7z$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  11600,
-                                                  "name":  "7-Zip"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "rar",
-                        "category":  "archive",
-                        "name":  "RAR",
-                        "john_extractors":  [
-                                                "src/rar2john.c"
-                                            ],
-                        "inputs":  [
-                                       "*.rar"
-                                   ],
-                        "markers":  [
-                                        "$RAR3$",
-                                        "$rar5$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  12500,
-                                                  "name":  "RAR3-hp"
-                                              },
-                                              {
-                                                  "mode":  23700,
-                                                  "name":  "RAR3-p uncompressed"
-                                              },
-                                              {
-                                                  "mode":  23800,
-                                                  "name":  "RAR3-p compressed"
-                                              },
-                                              {
-                                                  "mode":  13000,
-                                                  "name":  "RAR5"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "rar_marker_and_type"
-                    },
-                    {
-                        "id":  "zip",
-                        "category":  "archive",
-                        "name":  "ZIP / PKZIP / WinZip / SecureZIP",
-                        "john_extractors":  [
-                                                "src/zip2john.c"
-                                            ],
-                        "inputs":  [
-                                       "*.zip"
-                                   ],
-                        "markers":  [
-                                        "$pkzip$",
-                                        "$zip2$",
-                                        "$zip3$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  17200,
-                                                  "name":  "PKZIP compressed"
-                                              },
-                                              {
-                                                  "mode":  17210,
-                                                  "name":  "PKZIP uncompressed"
-                                              },
-                                              {
-                                                  "mode":  17220,
-                                                  "name":  "PKZIP compressed multi-file"
-                                              },
-                                              {
-                                                  "mode":  17225,
-                                                  "name":  "PKZIP mixed multi-file"
-                                              },
-                                              {
-                                                  "mode":  17230,
-                                                  "name":  "PKZIP mixed multi-file checksum-only"
-                                              },
-                                              {
-                                                  "mode":  20500,
-                                                  "name":  "PKZIP master key"
-                                              },
-                                              {
-                                                  "mode":  20510,
-                                                  "name":  "PKZIP master key 6-byte optimization"
-                                              },
-                                              {
-                                                  "mode":  13600,
-                                                  "name":  "WinZip"
-                                              },
-                                              {
-                                                  "mode":  23001,
-                                                  "name":  "SecureZIP AES-128"
-                                              },
-                                              {
-                                                  "mode":  23002,
-                                                  "name":  "SecureZIP AES-192"
-                                              },
-                                              {
-                                                  "mode":  23003,
-                                                  "name":  "SecureZIP AES-256"
-                                              }
-                                          ],
-                        "status":  "direct_with_caveats",
-                        "mode_selection":  "zip_marker_and_metadata"
-                    },
-                    {
-                        "id":  "axcrypt",
-                        "category":  "archive",
-                        "name":  "AxCrypt",
-                        "john_extractors":  [
-                                                "run/axcrypt2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.axx"
-                                   ],
-                        "markers":  [
-                                        "$axcrypt$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  13200,
-                                                  "name":  "AxCrypt 1"
-                                              },
-                                              {
-                                                  "mode":  13300,
-                                                  "name":  "AxCrypt 1 in-memory SHA1"
-                                              },
-                                              {
-                                                  "mode":  23500,
-                                                  "name":  "AxCrypt 2 AES-128"
-                                              },
-                                              {
-                                                  "mode":  23600,
-                                                  "name":  "AxCrypt 2 AES-256"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "axcrypt_version_and_key_size"
-                    },
-                    {
-                        "id":  "android_backup",
-                        "category":  "archive",
-                        "name":  "Android Backup",
-                        "john_extractors":  [
-                                                "run/androidbackup2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.ab"
-                                   ],
-                        "markers":  [
-                                        "$ab$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  18900,
-                                                  "name":  "Android Backup"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "itunes_backup",
-                        "category":  "archive",
-                        "name":  "iTunes Backup",
-                        "john_extractors":  [
-                                                "run/itunes_backup2john.pl"
-                                            ],
-                        "inputs":  [
-                                       "Manifest.plist",
-                                       "Manifest.db"
-                                   ],
-                        "markers":  [
-                                        "$itunes_backup$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  14700,
-                                                  "name":  "iTunes backup \u003c 10.0"
-                                              },
-                                              {
-                                                  "mode":  14800,
-                                                  "name":  "iTunes backup \u003e= 10.0"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "itunes_backup_version_field"
-                    },
-                    {
-                        "id":  "1password",
-                        "category":  "password_manager",
-                        "name":  "1Password",
-                        "john_extractors":  [
-                                                "run/1password2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.agilekeychain",
-                                       "*.cloudkeychain"
-                                   ],
-                        "markers":  [
-                                        "$agilekeychain$",
-                                        "$cloudkeychain$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  6600,
-                                                  "name":  "1Password agilekeychain"
-                                              },
-                                              {
-                                                  "mode":  8200,
-                                                  "name":  "1Password cloudkeychain"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "marker"
-                    },
-                    {
-                        "id":  "keepass",
-                        "category":  "password_manager",
-                        "name":  "KeePass",
-                        "john_extractors":  [
-                                                "src/keepass2john.c"
-                                            ],
-                        "inputs":  [
-                                       "*.kdb",
-                                       "*.kdbx"
-                                   ],
-                        "markers":  [
-                                        "$keepass$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  13400,
-                                                  "name":  "KeePass 1 and KeePass 2 AES"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed_or_keyfile_caveat"
-                    },
-                    {
-                        "id":  "pwsafe",
-                        "category":  "password_manager",
-                        "name":  "Password Safe",
-                        "john_extractors":  [
-                                                "run/pwsafe2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.psafe3",
-                                       "*.psafe"
-                                   ],
-                        "markers":  [
-                                        "$pwsafe$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  5200,
-                                                  "name":  "Password Safe v3"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "lastpass",
-                        "category":  "password_manager",
-                        "name":  "LastPass",
-                        "john_extractors":  [
-                                                "run/lastpass2john.py"
-                                            ],
-                        "inputs":  [
-                                       "LastPass Firefox/CLI local data"
-                                   ],
-                        "markers":  [
-                                        "$lp$",
-                                        "$lpcli$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  6800,
-                                                  "name":  "LastPass + LastPass sniffed"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "bitwarden",
-                        "category":  "password_manager",
-                        "name":  "Bitwarden",
-                        "john_extractors":  [
-                                                "run/bitwarden2john.py"
-                                            ],
-                        "inputs":  [
-                                       "Bitwarden json export/local data"
-                                   ],
-                        "markers":  [
-                                        "$bitwarden$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  23400,
-                                                  "name":  "Bitwarden"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "ansible_vault",
-                        "category":  "password_manager",
-                        "name":  "Ansible Vault",
-                        "john_extractors":  [
-                                                "run/ansible2john.py"
-                                            ],
-                        "inputs":  [
-                                       "Ansible Vault files"
-                                   ],
-                        "markers":  [
-                                        "$ansible$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  16900,
-                                                  "name":  "Ansible Vault"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "mozilla",
-                        "category":  "password_manager",
-                        "name":  "Mozilla Firefox/Thunderbird key databases",
-                        "john_extractors":  [
-                                                "run/mozilla2john.py"
-                                            ],
-                        "inputs":  [
-                                       "key3.db",
-                                       "key4.db"
-                                   ],
-                        "markers":  [
-                                        "$mozilla$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  26000,
-                                                  "name":  "Mozilla key3.db"
-                                              },
-                                              {
-                                                  "mode":  26100,
-                                                  "name":  "Mozilla key4.db"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "mozilla_cipher_marker"
-                    },
-                    {
-                        "id":  "apple_keychain",
-                        "category":  "password_manager",
-                        "name":  "Apple Keychain",
-                        "john_extractors":  [
-                                                "run/keychain2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.keychain",
-                                       "login.keychain"
-                                   ],
-                        "markers":  [
-                                        "$keychain$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  23100,
-                                                  "name":  "Apple Keychain"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "bitlocker",
-                        "category":  "full_disk_encryption",
-                        "name":  "BitLocker",
-                        "john_extractors":  [
-                                                "run/bitlocker2john.py",
-                                                "src/bitlocker2john.c"
-                                            ],
-                        "inputs":  [
-                                       "BitLocker volume/image"
-                                   ],
-                        "markers":  [
-                                        "$bitlocker$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  22100,
-                                                  "name":  "BitLocker"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "luks",
-                        "category":  "full_disk_encryption",
-                        "name":  "LUKS",
-                        "john_extractors":  [
-                                                "run/luks2john.py"
-                                            ],
-                        "inputs":  [
-                                       "LUKS1 volume/header"
-                                   ],
-                        "markers":  [
-                                        "$luks$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  14600,
-                                                  "name":  "LUKS"
-                                              }
-                                          ],
-                        "status":  "direct_luks1_only",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "filevault2",
-                        "category":  "full_disk_encryption",
-                        "name":  "FileVault 2",
-                        "john_extractors":  [
-                                                "run/fvde2john.py"
-                                            ],
-                        "inputs":  [
-                                       "CoreStorage/FileVault2 image"
-                                   ],
-                        "markers":  [
-                                        "$fvde$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  16700,
-                                                  "name":  "FileVault 2"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "diskcryptor",
-                        "category":  "full_disk_encryption",
-                        "name":  "DiskCryptor",
-                        "john_extractors":  [
-                                                "run/diskcryptor2john.py"
-                                            ],
-                        "inputs":  [
-                                       "DiskCryptor volume/header"
-                                   ],
-                        "markers":  [
-                                        "$diskcryptor$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  20011,
-                                                  "name":  "DiskCryptor SHA512 + XTS 512 bit"
-                                              },
-                                              {
-                                                  "mode":  20012,
-                                                  "name":  "DiskCryptor SHA512 + XTS 1024 bit"
-                                              },
-                                              {
-                                                  "mode":  20013,
-                                                  "name":  "DiskCryptor SHA512 + XTS 1536 bit"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "xts_key_size"
-                    },
-                    {
-                        "id":  "truecrypt",
-                        "category":  "full_disk_encryption",
-                        "name":  "TrueCrypt",
-                        "john_extractors":  [
-                                                "run/truecrypt2john.py"
-                                            ],
-                        "inputs":  [
-                                       "TrueCrypt volume/header"
-                                   ],
-                        "markers":  [
-                                        "truecrypt_RIPEMD_160",
-                                        "truecrypt_SHA_512",
-                                        "truecrypt_WHIRLPOOL"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  6211,
-                                                  "name":  "TrueCrypt RIPEMD160 + XTS 512 bit"
-                                              },
-                                              {
-                                                  "mode":  6212,
-                                                  "name":  "TrueCrypt RIPEMD160 + XTS 1024 bit"
-                                              },
-                                              {
-                                                  "mode":  6213,
-                                                  "name":  "TrueCrypt RIPEMD160 + XTS 1536 bit"
-                                              },
-                                              {
-                                                  "mode":  6221,
-                                                  "name":  "TrueCrypt SHA512 + XTS 512 bit"
-                                              },
-                                              {
-                                                  "mode":  6222,
-                                                  "name":  "TrueCrypt SHA512 + XTS 1024 bit"
-                                              },
-                                              {
-                                                  "mode":  6223,
-                                                  "name":  "TrueCrypt SHA512 + XTS 1536 bit"
-                                              },
-                                              {
-                                                  "mode":  6231,
-                                                  "name":  "TrueCrypt Whirlpool + XTS 512 bit"
-                                              },
-                                              {
-                                                  "mode":  6232,
-                                                  "name":  "TrueCrypt Whirlpool + XTS 1024 bit"
-                                              },
-                                              {
-                                                  "mode":  6233,
-                                                  "name":  "TrueCrypt Whirlpool + XTS 1536 bit"
-                                              },
-                                              {
-                                                  "mode":  6241,
-                                                  "name":  "TrueCrypt RIPEMD160 boot mode"
-                                              },
-                                              {
-                                                  "mode":  6242,
-                                                  "name":  "TrueCrypt RIPEMD160 boot mode 1024 bit"
-                                              },
-                                              {
-                                                  "mode":  6243,
-                                                  "name":  "TrueCrypt RIPEMD160 boot mode 1536 bit"
-                                              }
-                                          ],
-                        "status":  "direct_with_mode_selection",
-                        "mode_selection":  "tag_and_cipher_chain"
-                    },
-                    {
-                        "id":  "bestcrypt",
-                        "category":  "full_disk_encryption",
-                        "name":  "BestCrypt v3 Volume Encryption",
-                        "john_extractors":  [
-                                                "run/bestcrypt2john.py"
-                                            ],
-                        "inputs":  [
-                                       "BestCrypt container/volume"
-                                   ],
-                        "markers":  [
-                                        "$BestCrypt$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  23900,
-                                                  "name":  "BestCrypt v3 Volume Encryption"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "vmware_vmx",
-                        "category":  "full_disk_encryption",
-                        "name":  "VMware VMX",
-                        "john_extractors":  [
-                                                "run/vmx2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.vmx"
-                                   ],
-                        "markers":  [
-                                        "$vmx$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  27400,
-                                                  "name":  "VMware VMX PBKDF2-HMAC-SHA1 + AES-256-CBC"
-                                              }
-                                          ],
-                        "status":  "validate_before_direct_use",
-                        "mode_selection":  "hashcat_identify"
-                    },
-                    {
-                        "id":  "virtualbox_vdi",
-                        "category":  "full_disk_encryption",
-                        "name":  "VirtualBox VDI",
-                        "john_extractors":  [
-                                                "run/vdi2john.pl"
-                                            ],
-                        "inputs":  [
-                                       "VirtualBox VDI encryption metadata"
-                                   ],
-                        "markers":  [
-                                        "$vdi$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  27500,
-                                                  "name":  "VirtualBox AES-128-XTS"
-                                              },
-                                              {
-                                                  "mode":  27600,
-                                                  "name":  "VirtualBox AES-256-XTS"
-                                              }
-                                          ],
-                        "status":  "needs_conversion",
-                        "mode_selection":  "john_vdi_marker_differs_from_hashcat_vbox"
-                    },
-                    {
-                        "id":  "ecryptfs",
-                        "category":  "full_disk_encryption",
-                        "name":  "eCryptfs",
-                        "john_extractors":  [
-                                                "run/ecryptfs2john.py"
-                                            ],
-                        "inputs":  [
-                                       "wrapped-passphrase files"
-                                   ],
-                        "markers":  [
-                                        "$ecryptfs$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  12200,
-                                                  "name":  "eCryptfs"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "android_fde",
-                        "category":  "full_disk_encryption",
-                        "name":  "Android FDE",
-                        "john_extractors":  [
-                                                "run/androidfde2john.py"
-                                            ],
-                        "inputs":  [
-                                       "Android FDE footer/image"
-                                   ],
-                        "markers":  [
-                                        "$fde$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  8800,
-                                                  "name":  "Android FDE \u003c= 4.3"
-                                              },
-                                              {
-                                                  "mode":  12900,
-                                                  "name":  "Android FDE Samsung DEK"
-                                              }
-                                          ],
-                        "status":  "direct_with_caveats",
-                        "mode_selection":  "android_variant"
-                    },
-                    {
-                        "id":  "bitcoin",
-                        "category":  "wallet",
-                        "name":  "Bitcoin/Litecoin wallet.dat",
-                        "john_extractors":  [
-                                                "run/bitcoin2john.py"
-                                            ],
-                        "inputs":  [
-                                       "wallet.dat"
-                                   ],
-                        "markers":  [
-                                        "$bitcoin$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  11300,
-                                                  "name":  "Bitcoin/Litecoin wallet.dat"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "blockchain_wallet",
-                        "category":  "wallet",
-                        "name":  "Blockchain.com My Wallet",
-                        "john_extractors":  [
-                                                "run/blockchain2john.py"
-                                            ],
-                        "inputs":  [
-                                       "Blockchain wallet json/base64 files"
-                                   ],
-                        "markers":  [
-                                        "$blockchain$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  12700,
-                                                  "name":  "Blockchain My Wallet"
-                                              },
-                                              {
-                                                  "mode":  15200,
-                                                  "name":  "Blockchain My Wallet V2"
-                                              },
-                                              {
-                                                  "mode":  18800,
-                                                  "name":  "Blockchain My Wallet second password"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "blockchain_version_marker"
-                    },
-                    {
-                        "id":  "ethereum",
-                        "category":  "wallet",
-                        "name":  "Ethereum Wallet",
-                        "john_extractors":  [
-                                                "run/ethereum2john.py"
-                                            ],
-                        "inputs":  [
-                                       "Ethereum wallet json/presale wallet"
-                                   ],
-                        "markers":  [
-                                        "$ethereum$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  15600,
-                                                  "name":  "Ethereum Wallet PBKDF2-HMAC-SHA256"
-                                              },
-                                              {
-                                                  "mode":  15700,
-                                                  "name":  "Ethereum Wallet SCRYPT"
-                                              },
-                                              {
-                                                  "mode":  16300,
-                                                  "name":  "Ethereum Pre-Sale Wallet"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "ethereum_marker_letter"
-                    },
-                    {
-                        "id":  "electrum",
-                        "category":  "wallet",
-                        "name":  "Electrum Wallet",
-                        "john_extractors":  [
-                                                "run/electrum2john.py"
-                                            ],
-                        "inputs":  [
-                                       "Electrum wallet files"
-                                   ],
-                        "markers":  [
-                                        "$electrum$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  16600,
-                                                  "name":  "Electrum Wallet Salt-Type 1-3"
-                                              },
-                                              {
-                                                  "mode":  21700,
-                                                  "name":  "Electrum Wallet Salt-Type 4"
-                                              },
-                                              {
-                                                  "mode":  21800,
-                                                  "name":  "Electrum Wallet Salt-Type 5"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "electrum_salt_type"
-                    },
-                    {
-                        "id":  "multibit",
-                        "category":  "wallet",
-                        "name":  "MultiBit / Coinomi-compatible scrypt output",
-                        "john_extractors":  [
-                                                "run/multibit2john.py",
-                                                "run/coinomi2john.py"
-                                            ],
-                        "inputs":  [
-                                       "MultiBit wallet/key files",
-                                       "Coinomi wallet data"
-                                   ],
-                        "markers":  [
-                                        "$multibit$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  22500,
-                                                  "name":  "MultiBit Classic .key MD5"
-                                              },
-                                              {
-                                                  "mode":  27700,
-                                                  "name":  "MultiBit Classic .wallet scrypt"
-                                              },
-                                              {
-                                                  "mode":  22700,
-                                                  "name":  "MultiBit HD scrypt"
-                                              }
-                                          ],
-                        "status":  "direct_with_caveats",
-                        "mode_selection":  "multibit_version_field"
-                    },
-                    {
-                        "id":  "bitshares",
-                        "category":  "wallet",
-                        "name":  "BitShares v0.x",
-                        "john_extractors":  [
-                                                "run/bitshares2john.py"
-                                            ],
-                        "inputs":  [
-                                       "BitShares wallet files"
-                                   ],
-                        "markers":  [
-                                        "$BitShares$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  21000,
-                                                  "name":  "BitShares v0.x"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "ssh_private_key",
-                        "category":  "private_key",
-                        "name":  "RSA/DSA/EC/OpenSSH Private Keys",
-                        "john_extractors":  [
-                                                "run/ssh2john.py"
-                                            ],
-                        "inputs":  [
-                                       "OpenSSH private key files"
-                                   ],
-                        "markers":  [
-                                        "$sshng$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  22911,
-                                                  "name":  "OpenSSH Private Keys $0$"
-                                              },
-                                              {
-                                                  "mode":  22921,
-                                                  "name":  "OpenSSH Private Keys $6$"
-                                              },
-                                              {
-                                                  "mode":  22931,
-                                                  "name":  "OpenSSH Private Keys $1/$3$"
-                                              },
-                                              {
-                                                  "mode":  22941,
-                                                  "name":  "OpenSSH Private Keys $4$"
-                                              },
-                                              {
-                                                  "mode":  22951,
-                                                  "name":  "OpenSSH Private Keys $5$"
-                                              }
-                                          ],
-                        "status":  "direct_with_caveats",
-                        "mode_selection":  "sshng_subtype"
-                    },
-                    {
-                        "id":  "pem_pkcs8",
-                        "category":  "private_key",
-                        "name":  "PKCS#8 PEM Private Keys",
-                        "john_extractors":  [
-                                                "run/pem2john.py"
-                                            ],
-                        "inputs":  [
-                                       "Encrypted PEM private keys"
-                                   ],
-                        "markers":  [
-                                        "$PEM$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  24410,
-                                                  "name":  "PKCS#8 PBKDF2-HMAC-SHA1 + 3DES/AES"
-                                              },
-                                              {
-                                                  "mode":  24420,
-                                                  "name":  "PKCS#8 PBKDF2-HMAC-SHA256 + 3DES/AES"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "pem_kdf_prf"
-                    },
-                    {
-                        "id":  "gpg",
-                        "category":  "private_key",
-                        "name":  "GPG secret keys",
-                        "john_extractors":  [
-                                                "src/gpg2john.c"
-                                            ],
-                        "inputs":  [
-                                       "GPG secret key files"
-                                   ],
-                        "markers":  [
-                                        "$gpg$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  17010,
-                                                  "name":  "GPG AES-128/AES-256 SHA1(pass)"
-                                              }
-                                          ],
-                        "status":  "validate_before_direct_use",
-                        "mode_selection":  "hashcat_identify"
-                    },
-                    {
-                        "id":  "jks_keystore",
-                        "category":  "private_key",
-                        "name":  "Java JKS Keystore",
-                        "john_extractors":  [
-                                                "run/keystore2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.jks",
-                                       "*.keystore"
-                                   ],
-                        "markers":  [
-                                        "$keystore$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  15500,
-                                                  "name":  "JKS Java Key Store Private Keys SHA1"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "telegram",
-                        "category":  "messaging",
-                        "name":  "Telegram Desktop",
-                        "john_extractors":  [
-                                                "run/telegram2john.py"
-                                            ],
-                        "inputs":  [
-                                       "Telegram Desktop data"
-                                   ],
-                        "markers":  [
-                                        "$telegram$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  22600,
-                                                  "name":  "Telegram Desktop \u003c v2.1.14"
-                                              },
-                                              {
-                                                  "mode":  24500,
-                                                  "name":  "Telegram Desktop \u003e= v2.1.14"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "telegram_marker_version"
-                    },
-                    {
-                        "id":  "dpapi_masterkey",
-                        "category":  "windows",
-                        "name":  "Windows DPAPI masterkey",
-                        "john_extractors":  [
-                                                "run/DPAPImk2john.py"
-                                            ],
-                        "inputs":  [
-                                       "DPAPI masterkey files"
-                                   ],
-                        "markers":  [
-                                        "$DPAPImk$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  15300,
-                                                  "name":  "DPAPI masterkey file v1"
-                                              },
-                                              {
-                                                  "mode":  15900,
-                                                  "name":  "DPAPI masterkey file v2"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "dpapi_version_field"
-                    },
-                    {
-                        "id":  "kerberos",
-                        "category":  "network",
-                        "name":  "Kerberos tickets and captures",
-                        "john_extractors":  [
-                                                "run/krb2john.py",
-                                                "run/kirbi2john.py",
-                                                "run/ccache2john.py",
-                                                "run/pcap2john.py"
-                                            ],
-                        "inputs":  [
-                                       "*.kirbi",
-                                       "*.ccache",
-                                       "pcap captures",
-                                       "KRB5 blobs"
-                                   ],
-                        "markers":  [
-                                        "$krb5pa$",
-                                        "$krb5tgs$",
-                                        "$krb5asrep$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  7500,
-                                                  "name":  "Kerberos 5 etype 23 AS-REQ Pre-Auth"
-                                              },
-                                              {
-                                                  "mode":  13100,
-                                                  "name":  "Kerberos 5 etype 23 TGS-REP"
-                                              },
-                                              {
-                                                  "mode":  18200,
-                                                  "name":  "Kerberos 5 etype 23 AS-REP"
-                                              },
-                                              {
-                                                  "mode":  19600,
-                                                  "name":  "Kerberos 5 etype 17 TGS-REP"
-                                              },
-                                              {
-                                                  "mode":  19700,
-                                                  "name":  "Kerberos 5 etype 18 TGS-REP"
-                                              },
-                                              {
-                                                  "mode":  19800,
-                                                  "name":  "Kerberos 5 etype 17 Pre-Auth"
-                                              },
-                                              {
-                                                  "mode":  19900,
-                                                  "name":  "Kerberos 5 etype 18 Pre-Auth"
-                                              }
-                                          ],
-                        "status":  "direct_with_caveats",
-                        "mode_selection":  "kerberos_etype_and_message_type"
-                    },
-                    {
-                        "id":  "racf",
-                        "category":  "operating_system",
-                        "name":  "RACF",
-                        "john_extractors":  [
-                                                "src/racf2john.c"
-                                            ],
-                        "inputs":  [
-                                       "RACF database dump"
-                                   ],
-                        "markers":  [
-                                        "$racf$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  8500,
-                                                  "name":  "RACF"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "fixed"
-                    },
-                    {
-                        "id":  "aix_shadow",
-                        "category":  "operating_system",
-                        "name":  "AIX password hashes",
-                        "john_extractors":  [
-                                                "run/aix2john.py",
-                                                "run/aix2john.pl"
-                                            ],
-                        "inputs":  [
-                                       "AIX /etc/security/passwd extracts"
-                                   ],
-                        "markers":  [
-                                        "{smd5}",
-                                        "{ssha1}",
-                                        "{ssha256}",
-                                        "{ssha512}",
-                                        "$1$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  6300,
-                                                  "name":  "AIX {smd5}"
-                                              },
-                                              {
-                                                  "mode":  6700,
-                                                  "name":  "AIX {ssha1}"
-                                              },
-                                              {
-                                                  "mode":  6400,
-                                                  "name":  "AIX {ssha256}"
-                                              },
-                                              {
-                                                  "mode":  6500,
-                                                  "name":  "AIX {ssha512}"
-                                              },
-                                              {
-                                                  "mode":  500,
-                                                  "name":  "md5crypt / Cisco-IOS $1$"
-                                              }
-                                          ],
-                        "status":  "direct",
-                        "mode_selection":  "marker"
-                    },
-                    {
-                        "id":  "mosquitto",
-                        "category":  "server",
-                        "name":  "Mosquitto passwd",
-                        "john_extractors":  [
-                                                "run/mosquitto2john.py"
-                                            ],
-                        "inputs":  [
-                                       "mosquitto_passwd files"
-                                   ],
-                        "markers":  [
-                                        "hashcat-output-option"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  12100,
-                                                  "name":  "PBKDF2-HMAC-SHA512"
-                                              },
-                                              {
-                                                  "mode":  1710,
-                                                  "name":  "sha512($pass.$salt)"
-                                              }
-                                          ],
-                        "status":  "use_extractor_hashcat_option",
-                        "mode_selection":  "run with --hashcat"
-                    },
-                    {
-                        "id":  "mongodb_legacy",
-                        "category":  "database",
-                        "name":  "MongoDB legacy credentials",
-                        "john_extractors":  [
-                                                "run/mongodb2john.js"
-                                            ],
-                        "inputs":  [
-                                       "MongoDB credential dumps"
-                                   ],
-                        "markers":  [
-                                        "$mongodb$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  24100,
-                                                  "name":  "MongoDB ServerKey SCRAM-SHA-1"
-                                              },
-                                              {
-                                                  "mode":  24200,
-                                                  "name":  "MongoDB ServerKey SCRAM-SHA-256"
-                                              }
-                                          ],
-                        "status":  "not_direct_for_legacy_mongodb_cr",
-                        "mode_selection":  "hashcat_modes_are_scram_not_old_mongodb_cr"
-                    },
-                    {
-                        "id":  "filezilla_legacy",
-                        "category":  "server",
-                        "name":  "FileZilla Server legacy hashes",
-                        "john_extractors":  [
-                                                "run/filezilla2john.py"
-                                            ],
-                        "inputs":  [
-                                       "FileZilla Server config"
-                                   ],
-                        "markers":  [
-                                        "$dynamic_0$",
-                                        "$dynamic_82$"
-                                    ],
-                        "hashcat_modes":  [
-                                              {
-                                                  "mode":  15000,
-                                                  "name":  "FileZilla Server \u003e= 0.9.55"
-                                              }
-                                          ],
-                        "status":  "needs_conversion_or_newer_extractor",
-                        "mode_selection":  "john_dynamic_format_differs_from_hashcat_filezilla_mode"
-                    }
-                ]
+{
+  "schema_version": 1,
+  "generated_on": "2026-05-24",
+  "john_root": "reference-only",
+  "hashcat": {
+    "path": "user-configured-hashcat",
+    "version": "v6.2.5"
+  },
+  "normalization": {
+    "john_output": "Most 2john tools print source_name:hash. For hashcat, strip the leading source field and keep the hash from the first known marker.",
+    "hashcat_username_fallback": "For formats where source fields are useful or ambiguous, hashcat can also be tried with --username.",
+    "powershell_note": "Quote hashes containing $ with single quotes, or escape $ when using double quotes."
+  },
+  "formats": [
+    {
+      "id": "office",
+      "category": "document",
+      "name": "Microsoft Office",
+      "john_extractors": [
+        "run/office2john.py"
+      ],
+      "inputs": [
+        "*.doc",
+        "*.docx",
+        "*.xls",
+        "*.xlsx",
+        "*.ppt",
+        "*.pptx"
+      ],
+      "markers": [
+        "$oldoffice$",
+        "$office$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 9700,
+          "name": "MS Office <= 2003 $0/$1, MD5 + RC4"
+        },
+        {
+          "mode": 9710,
+          "name": "MS Office <= 2003 $0/$1 collider #1"
+        },
+        {
+          "mode": 9720,
+          "name": "MS Office <= 2003 $0/$1 collider #2"
+        },
+        {
+          "mode": 9800,
+          "name": "MS Office <= 2003 $3/$4, SHA1 + RC4"
+        },
+        {
+          "mode": 9810,
+          "name": "MS Office <= 2003 $3 collider #1"
+        },
+        {
+          "mode": 9820,
+          "name": "MS Office <= 2003 $3 collider #2"
+        },
+        {
+          "mode": 9400,
+          "name": "MS Office 2007"
+        },
+        {
+          "mode": 9500,
+          "name": "MS Office 2010"
+        },
+        {
+          "mode": 9600,
+          "name": "MS Office 2013+"
+        },
+        {
+          "mode": 25300,
+          "name": "MS Office 2016 SheetProtection"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "marker_and_version"
+    },
+    {
+      "id": "pdf",
+      "category": "document",
+      "name": "PDF",
+      "john_extractors": [
+        "run/pdf2john.pl",
+        "run/pdf2john.py"
+      ],
+      "inputs": [
+        "*.pdf"
+      ],
+      "markers": [
+        "$pdf$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 10400,
+          "name": "PDF 1.1 - 1.3"
+        },
+        {
+          "mode": 10410,
+          "name": "PDF 1.1 - 1.3 collider #1"
+        },
+        {
+          "mode": 10420,
+          "name": "PDF 1.1 - 1.3 collider #2"
+        },
+        {
+          "mode": 10500,
+          "name": "PDF 1.4 - 1.6"
+        },
+        {
+          "mode": 25400,
+          "name": "PDF 1.4 - 1.6 user and owner pass"
+        },
+        {
+          "mode": 10600,
+          "name": "PDF 1.7 Level 3"
+        },
+        {
+          "mode": 10700,
+          "name": "PDF 1.7 Level 8"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "pdf_revision_fields"
+    },
+    {
+      "id": "odf",
+      "category": "document",
+      "name": "LibreOffice / OpenDocument",
+      "john_extractors": [
+        "run/libreoffice2john.py"
+      ],
+      "inputs": [
+        "*.odt",
+        "*.ods",
+        "*.odp",
+        "*.odg",
+        "*.ott",
+        "*.ots"
+      ],
+      "markers": [
+        "$odf$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 18400,
+          "name": "ODF 1.2 SHA-256/AES"
+        },
+        {
+          "mode": 18600,
+          "name": "ODF 1.1 SHA-1/Blowfish"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "odf_version_or_hashcat_identify"
+    },
+    {
+      "id": "iwork",
+      "category": "document",
+      "name": "Apple iWork",
+      "john_extractors": [
+        "run/iwork2john.py"
+      ],
+      "inputs": [
+        "*.pages",
+        "*.numbers",
+        "*.key"
+      ],
+      "markers": [
+        "$iwork$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 23300,
+          "name": "Apple iWork"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "apple_secure_notes",
+      "category": "document",
+      "name": "Apple Secure Notes",
+      "john_extractors": [
+        "run/applenotes2john.py"
+      ],
+      "inputs": [
+        "Notes sqlite stores"
+      ],
+      "markers": [
+        "$ASN$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 16200,
+          "name": "Apple Secure Notes"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "7zip",
+      "category": "archive",
+      "name": "7-Zip",
+      "john_extractors": [
+        "run/7z2john.pl"
+      ],
+      "inputs": [
+        "*.7z"
+      ],
+      "markers": [
+        "$7z$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 11600,
+          "name": "7-Zip"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "rar",
+      "category": "archive",
+      "name": "RAR",
+      "john_extractors": [
+        "src/rar2john.c"
+      ],
+      "inputs": [
+        "*.rar"
+      ],
+      "markers": [
+        "$RAR3$",
+        "$rar5$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 46700,
+          "name": "RAR 3.0"
+        },
+        {
+          "mode": 46800,
+          "name": "RAR 5.0"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "rar_marker_and_type"
+    },
+    {
+      "id": "zip",
+      "category": "archive",
+      "name": "ZIP / PKZIP / WinZip / SecureZIP",
+      "john_extractors": [
+        "src/zip2john.c"
+      ],
+      "inputs": [
+        "*.zip"
+      ],
+      "markers": [
+        "$pkzip$",
+        "$zip2$",
+        "$zip3$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 17200,
+          "name": "PKZIP compressed"
+        },
+        {
+          "mode": 17210,
+          "name": "PKZIP uncompressed"
+        },
+        {
+          "mode": 17220,
+          "name": "PKZIP compressed multi-file"
+        },
+        {
+          "mode": 17225,
+          "name": "PKZIP mixed multi-file"
+        },
+        {
+          "mode": 17230,
+          "name": "PKZIP mixed multi-file checksum-only"
+        },
+        {
+          "mode": 20500,
+          "name": "PKZIP master key"
+        },
+        {
+          "mode": 20510,
+          "name": "PKZIP master key 6-byte optimization"
+        },
+        {
+          "mode": 13600,
+          "name": "WinZip"
+        },
+        {
+          "mode": 23001,
+          "name": "SecureZIP AES-128"
+        },
+        {
+          "mode": 23002,
+          "name": "SecureZIP AES-192"
+        },
+        {
+          "mode": 23003,
+          "name": "SecureZIP AES-256"
+        }
+      ],
+      "status": "direct_with_caveats",
+      "mode_selection": "zip_marker_and_metadata"
+    },
+    {
+      "id": "axcrypt",
+      "category": "archive",
+      "name": "AxCrypt",
+      "john_extractors": [
+        "run/axcrypt2john.py"
+      ],
+      "inputs": [
+        "*.axx"
+      ],
+      "markers": [
+        "$axcrypt$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 13200,
+          "name": "AxCrypt 1"
+        },
+        {
+          "mode": 13300,
+          "name": "AxCrypt 1 in-memory SHA1"
+        },
+        {
+          "mode": 23500,
+          "name": "AxCrypt 2 AES-128"
+        },
+        {
+          "mode": 23600,
+          "name": "AxCrypt 2 AES-256"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "axcrypt_version_and_key_size"
+    },
+    {
+      "id": "android_backup",
+      "category": "archive",
+      "name": "Android Backup",
+      "john_extractors": [
+        "run/androidbackup2john.py"
+      ],
+      "inputs": [
+        "*.ab"
+      ],
+      "markers": [
+        "$ab$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 18900,
+          "name": "Android Backup"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "itunes_backup",
+      "category": "archive",
+      "name": "iTunes Backup",
+      "john_extractors": [
+        "run/itunes_backup2john.pl"
+      ],
+      "inputs": [
+        "Manifest.plist",
+        "Manifest.db"
+      ],
+      "markers": [
+        "$itunes_backup$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 14700,
+          "name": "iTunes backup < 10.0"
+        },
+        {
+          "mode": 14800,
+          "name": "iTunes backup >= 10.0"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "itunes_backup_version_field"
+    },
+    {
+      "id": "1password",
+      "category": "password_manager",
+      "name": "1Password",
+      "john_extractors": [
+        "run/1password2john.py"
+      ],
+      "inputs": [
+        "*.agilekeychain",
+        "*.cloudkeychain"
+      ],
+      "markers": [
+        "$agilekeychain$",
+        "$cloudkeychain$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 6600,
+          "name": "1Password agilekeychain"
+        },
+        {
+          "mode": 8200,
+          "name": "1Password cloudkeychain"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "marker"
+    },
+    {
+      "id": "keepass",
+      "category": "password_manager",
+      "name": "KeePass",
+      "john_extractors": [
+        "src/keepass2john.c"
+      ],
+      "inputs": [
+        "*.kdb",
+        "*.kdbx"
+      ],
+      "markers": [
+        "$keepass$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 13400,
+          "name": "KeePass 1 and KeePass 2 AES"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed_or_keyfile_caveat"
+    },
+    {
+      "id": "pwsafe",
+      "category": "password_manager",
+      "name": "Password Safe",
+      "john_extractors": [
+        "run/pwsafe2john.py"
+      ],
+      "inputs": [
+        "*.psafe3",
+        "*.psafe"
+      ],
+      "markers": [
+        "$pwsafe$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 5200,
+          "name": "Password Safe v3"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "lastpass",
+      "category": "password_manager",
+      "name": "LastPass",
+      "john_extractors": [
+        "run/lastpass2john.py"
+      ],
+      "inputs": [
+        "LastPass Firefox/CLI local data"
+      ],
+      "markers": [
+        "$lp$",
+        "$lpcli$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 6800,
+          "name": "LastPass + LastPass sniffed"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "bitwarden",
+      "category": "password_manager",
+      "name": "Bitwarden",
+      "john_extractors": [
+        "run/bitwarden2john.py"
+      ],
+      "inputs": [
+        "Bitwarden json export/local data"
+      ],
+      "markers": [
+        "$bitwarden$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 23400,
+          "name": "Bitwarden"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "ansible_vault",
+      "category": "password_manager",
+      "name": "Ansible Vault",
+      "john_extractors": [
+        "run/ansible2john.py"
+      ],
+      "inputs": [
+        "Ansible Vault files"
+      ],
+      "markers": [
+        "$ansible$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 16900,
+          "name": "Ansible Vault"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "mozilla",
+      "category": "password_manager",
+      "name": "Mozilla Firefox/Thunderbird key databases",
+      "john_extractors": [
+        "run/mozilla2john.py"
+      ],
+      "inputs": [
+        "key3.db",
+        "key4.db"
+      ],
+      "markers": [
+        "$mozilla$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 26000,
+          "name": "Mozilla key3.db"
+        },
+        {
+          "mode": 26100,
+          "name": "Mozilla key4.db"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "mozilla_cipher_marker"
+    },
+    {
+      "id": "apple_keychain",
+      "category": "password_manager",
+      "name": "Apple Keychain",
+      "john_extractors": [
+        "run/keychain2john.py"
+      ],
+      "inputs": [
+        "*.keychain",
+        "login.keychain"
+      ],
+      "markers": [
+        "$keychain$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 23100,
+          "name": "Apple Keychain"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "bitlocker",
+      "category": "full_disk_encryption",
+      "name": "BitLocker",
+      "john_extractors": [
+        "run/bitlocker2john.py",
+        "src/bitlocker2john.c"
+      ],
+      "inputs": [
+        "BitLocker volume/image"
+      ],
+      "markers": [
+        "$bitlocker$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 22100,
+          "name": "BitLocker"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "luks",
+      "category": "full_disk_encryption",
+      "name": "LUKS",
+      "john_extractors": [
+        "run/luks2john.py"
+      ],
+      "inputs": [
+        "LUKS1 volume/header"
+      ],
+      "markers": [
+        "$luks$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 14600,
+          "name": "LUKS"
+        }
+      ],
+      "status": "direct_luks1_only",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "filevault2",
+      "category": "full_disk_encryption",
+      "name": "FileVault 2",
+      "john_extractors": [
+        "run/fvde2john.py"
+      ],
+      "inputs": [
+        "CoreStorage/FileVault2 image"
+      ],
+      "markers": [
+        "$fvde$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 16700,
+          "name": "FileVault 2"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "diskcryptor",
+      "category": "full_disk_encryption",
+      "name": "DiskCryptor",
+      "john_extractors": [
+        "run/diskcryptor2john.py"
+      ],
+      "inputs": [
+        "DiskCryptor volume/header"
+      ],
+      "markers": [
+        "$diskcryptor$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 20011,
+          "name": "DiskCryptor SHA512 + XTS 512 bit"
+        },
+        {
+          "mode": 20012,
+          "name": "DiskCryptor SHA512 + XTS 1024 bit"
+        },
+        {
+          "mode": 20013,
+          "name": "DiskCryptor SHA512 + XTS 1536 bit"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "xts_key_size"
+    },
+    {
+      "id": "truecrypt",
+      "category": "full_disk_encryption",
+      "name": "TrueCrypt",
+      "john_extractors": [
+        "run/truecrypt2john.py"
+      ],
+      "inputs": [
+        "TrueCrypt volume/header"
+      ],
+      "markers": [
+        "truecrypt_RIPEMD_160",
+        "truecrypt_SHA_512",
+        "truecrypt_WHIRLPOOL"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 6211,
+          "name": "TrueCrypt RIPEMD160 + XTS 512 bit"
+        },
+        {
+          "mode": 6212,
+          "name": "TrueCrypt RIPEMD160 + XTS 1024 bit"
+        },
+        {
+          "mode": 6213,
+          "name": "TrueCrypt RIPEMD160 + XTS 1536 bit"
+        },
+        {
+          "mode": 6221,
+          "name": "TrueCrypt SHA512 + XTS 512 bit"
+        },
+        {
+          "mode": 6222,
+          "name": "TrueCrypt SHA512 + XTS 1024 bit"
+        },
+        {
+          "mode": 6223,
+          "name": "TrueCrypt SHA512 + XTS 1536 bit"
+        },
+        {
+          "mode": 6231,
+          "name": "TrueCrypt Whirlpool + XTS 512 bit"
+        },
+        {
+          "mode": 6232,
+          "name": "TrueCrypt Whirlpool + XTS 1024 bit"
+        },
+        {
+          "mode": 6233,
+          "name": "TrueCrypt Whirlpool + XTS 1536 bit"
+        },
+        {
+          "mode": 6241,
+          "name": "TrueCrypt RIPEMD160 boot mode"
+        },
+        {
+          "mode": 6242,
+          "name": "TrueCrypt RIPEMD160 boot mode 1024 bit"
+        },
+        {
+          "mode": 6243,
+          "name": "TrueCrypt RIPEMD160 boot mode 1536 bit"
+        }
+      ],
+      "status": "direct_with_mode_selection",
+      "mode_selection": "tag_and_cipher_chain"
+    },
+    {
+      "id": "bestcrypt",
+      "category": "full_disk_encryption",
+      "name": "BestCrypt v3 Volume Encryption",
+      "john_extractors": [
+        "run/bestcrypt2john.py"
+      ],
+      "inputs": [
+        "BestCrypt container/volume"
+      ],
+      "markers": [
+        "$BestCrypt$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 23900,
+          "name": "BestCrypt v3 Volume Encryption"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "vmware_vmx",
+      "category": "full_disk_encryption",
+      "name": "VMware VMX",
+      "john_extractors": [
+        "run/vmx2john.py"
+      ],
+      "inputs": [
+        "*.vmx"
+      ],
+      "markers": [
+        "$vmx$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 27400,
+          "name": "VMware VMX PBKDF2-HMAC-SHA1 + AES-256-CBC"
+        }
+      ],
+      "status": "validate_before_direct_use",
+      "mode_selection": "hashcat_identify"
+    },
+    {
+      "id": "virtualbox_vdi",
+      "category": "full_disk_encryption",
+      "name": "VirtualBox VDI",
+      "john_extractors": [
+        "run/vdi2john.pl"
+      ],
+      "inputs": [
+        "VirtualBox VDI encryption metadata"
+      ],
+      "markers": [
+        "$vdi$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 27500,
+          "name": "VirtualBox AES-128-XTS"
+        },
+        {
+          "mode": 27600,
+          "name": "VirtualBox AES-256-XTS"
+        }
+      ],
+      "status": "needs_conversion",
+      "mode_selection": "john_vdi_marker_differs_from_hashcat_vbox"
+    },
+    {
+      "id": "ecryptfs",
+      "category": "full_disk_encryption",
+      "name": "eCryptfs",
+      "john_extractors": [
+        "run/ecryptfs2john.py"
+      ],
+      "inputs": [
+        "wrapped-passphrase files"
+      ],
+      "markers": [
+        "$ecryptfs$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 12200,
+          "name": "eCryptfs"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "android_fde",
+      "category": "full_disk_encryption",
+      "name": "Android FDE",
+      "john_extractors": [
+        "run/androidfde2john.py"
+      ],
+      "inputs": [
+        "Android FDE footer/image"
+      ],
+      "markers": [
+        "$fde$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 8800,
+          "name": "Android FDE <= 4.3"
+        },
+        {
+          "mode": 12900,
+          "name": "Android FDE Samsung DEK"
+        }
+      ],
+      "status": "direct_with_caveats",
+      "mode_selection": "android_variant"
+    },
+    {
+      "id": "bitcoin",
+      "category": "wallet",
+      "name": "Bitcoin/Litecoin wallet.dat",
+      "john_extractors": [
+        "run/bitcoin2john.py"
+      ],
+      "inputs": [
+        "wallet.dat"
+      ],
+      "markers": [
+        "$bitcoin$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 11300,
+          "name": "Bitcoin/Litecoin wallet.dat"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "blockchain_wallet",
+      "category": "wallet",
+      "name": "Blockchain.com My Wallet",
+      "john_extractors": [
+        "run/blockchain2john.py"
+      ],
+      "inputs": [
+        "Blockchain wallet json/base64 files"
+      ],
+      "markers": [
+        "$blockchain$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 12700,
+          "name": "Blockchain My Wallet"
+        },
+        {
+          "mode": 15200,
+          "name": "Blockchain My Wallet V2"
+        },
+        {
+          "mode": 18800,
+          "name": "Blockchain My Wallet second password"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "blockchain_version_marker"
+    },
+    {
+      "id": "ethereum",
+      "category": "wallet",
+      "name": "Ethereum Wallet",
+      "john_extractors": [
+        "run/ethereum2john.py"
+      ],
+      "inputs": [
+        "Ethereum wallet json/presale wallet"
+      ],
+      "markers": [
+        "$ethereum$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 15600,
+          "name": "Ethereum Wallet PBKDF2-HMAC-SHA256"
+        },
+        {
+          "mode": 15700,
+          "name": "Ethereum Wallet SCRYPT"
+        },
+        {
+          "mode": 16300,
+          "name": "Ethereum Pre-Sale Wallet"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "ethereum_marker_letter"
+    },
+    {
+      "id": "electrum",
+      "category": "wallet",
+      "name": "Electrum Wallet",
+      "john_extractors": [
+        "run/electrum2john.py"
+      ],
+      "inputs": [
+        "Electrum wallet files"
+      ],
+      "markers": [
+        "$electrum$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 16600,
+          "name": "Electrum Wallet Salt-Type 1-3"
+        },
+        {
+          "mode": 21700,
+          "name": "Electrum Wallet Salt-Type 4"
+        },
+        {
+          "mode": 21800,
+          "name": "Electrum Wallet Salt-Type 5"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "electrum_salt_type"
+    },
+    {
+      "id": "multibit",
+      "category": "wallet",
+      "name": "MultiBit / Coinomi-compatible scrypt output",
+      "john_extractors": [
+        "run/multibit2john.py",
+        "run/coinomi2john.py"
+      ],
+      "inputs": [
+        "MultiBit wallet/key files",
+        "Coinomi wallet data"
+      ],
+      "markers": [
+        "$multibit$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 22500,
+          "name": "MultiBit Classic .key MD5"
+        },
+        {
+          "mode": 27700,
+          "name": "MultiBit Classic .wallet scrypt"
+        },
+        {
+          "mode": 22700,
+          "name": "MultiBit HD scrypt"
+        }
+      ],
+      "status": "direct_with_caveats",
+      "mode_selection": "multibit_version_field"
+    },
+    {
+      "id": "bitshares",
+      "category": "wallet",
+      "name": "BitShares v0.x",
+      "john_extractors": [
+        "run/bitshares2john.py"
+      ],
+      "inputs": [
+        "BitShares wallet files"
+      ],
+      "markers": [
+        "$BitShares$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 21000,
+          "name": "BitShares v0.x"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "ssh_private_key",
+      "category": "private_key",
+      "name": "RSA/DSA/EC/OpenSSH Private Keys",
+      "john_extractors": [
+        "run/ssh2john.py"
+      ],
+      "inputs": [
+        "OpenSSH private key files"
+      ],
+      "markers": [
+        "$sshng$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 22911,
+          "name": "OpenSSH Private Keys $0$"
+        },
+        {
+          "mode": 22921,
+          "name": "OpenSSH Private Keys $6$"
+        },
+        {
+          "mode": 22931,
+          "name": "OpenSSH Private Keys $1/$3$"
+        },
+        {
+          "mode": 22941,
+          "name": "OpenSSH Private Keys $4$"
+        },
+        {
+          "mode": 22951,
+          "name": "OpenSSH Private Keys $5$"
+        }
+      ],
+      "status": "direct_with_caveats",
+      "mode_selection": "sshng_subtype"
+    },
+    {
+      "id": "pem_pkcs8",
+      "category": "private_key",
+      "name": "PKCS#8 PEM Private Keys",
+      "john_extractors": [
+        "run/pem2john.py"
+      ],
+      "inputs": [
+        "Encrypted PEM private keys"
+      ],
+      "markers": [
+        "$PEM$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 24410,
+          "name": "PKCS#8 PBKDF2-HMAC-SHA1 + 3DES/AES"
+        },
+        {
+          "mode": 24420,
+          "name": "PKCS#8 PBKDF2-HMAC-SHA256 + 3DES/AES"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "pem_kdf_prf"
+    },
+    {
+      "id": "gpg",
+      "category": "private_key",
+      "name": "GPG secret keys",
+      "john_extractors": [
+        "src/gpg2john.c"
+      ],
+      "inputs": [
+        "GPG secret key files"
+      ],
+      "markers": [
+        "$gpg$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 17010,
+          "name": "GPG AES-128/AES-256 SHA1(pass)"
+        }
+      ],
+      "status": "validate_before_direct_use",
+      "mode_selection": "hashcat_identify"
+    },
+    {
+      "id": "jks_keystore",
+      "category": "private_key",
+      "name": "Java JKS Keystore",
+      "john_extractors": [
+        "run/keystore2john.py"
+      ],
+      "inputs": [
+        "*.jks",
+        "*.keystore"
+      ],
+      "markers": [
+        "$keystore$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 15500,
+          "name": "JKS Java Key Store Private Keys SHA1"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "telegram",
+      "category": "messaging",
+      "name": "Telegram Desktop",
+      "john_extractors": [
+        "run/telegram2john.py"
+      ],
+      "inputs": [
+        "Telegram Desktop data"
+      ],
+      "markers": [
+        "$telegram$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 22600,
+          "name": "Telegram Desktop < v2.1.14"
+        },
+        {
+          "mode": 24500,
+          "name": "Telegram Desktop >= v2.1.14"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "telegram_marker_version"
+    },
+    {
+      "id": "dpapi_masterkey",
+      "category": "windows",
+      "name": "Windows DPAPI masterkey",
+      "john_extractors": [
+        "run/DPAPImk2john.py"
+      ],
+      "inputs": [
+        "DPAPI masterkey files"
+      ],
+      "markers": [
+        "$DPAPImk$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 15300,
+          "name": "DPAPI masterkey file v1"
+        },
+        {
+          "mode": 15900,
+          "name": "DPAPI masterkey file v2"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "dpapi_version_field"
+    },
+    {
+      "id": "kerberos",
+      "category": "network",
+      "name": "Kerberos tickets and captures",
+      "john_extractors": [
+        "run/krb2john.py",
+        "run/kirbi2john.py",
+        "run/ccache2john.py",
+        "run/pcap2john.py"
+      ],
+      "inputs": [
+        "*.kirbi",
+        "*.ccache",
+        "pcap captures",
+        "KRB5 blobs"
+      ],
+      "markers": [
+        "$krb5pa$",
+        "$krb5tgs$",
+        "$krb5asrep$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 7500,
+          "name": "Kerberos 5 etype 23 AS-REQ Pre-Auth"
+        },
+        {
+          "mode": 13100,
+          "name": "Kerberos 5 etype 23 TGS-REP"
+        },
+        {
+          "mode": 18200,
+          "name": "Kerberos 5 etype 23 AS-REP"
+        },
+        {
+          "mode": 19600,
+          "name": "Kerberos 5 etype 17 TGS-REP"
+        },
+        {
+          "mode": 19700,
+          "name": "Kerberos 5 etype 18 TGS-REP"
+        },
+        {
+          "mode": 19800,
+          "name": "Kerberos 5 etype 17 Pre-Auth"
+        },
+        {
+          "mode": 19900,
+          "name": "Kerberos 5 etype 18 Pre-Auth"
+        }
+      ],
+      "status": "direct_with_caveats",
+      "mode_selection": "kerberos_etype_and_message_type"
+    },
+    {
+      "id": "racf",
+      "category": "operating_system",
+      "name": "RACF",
+      "john_extractors": [
+        "src/racf2john.c"
+      ],
+      "inputs": [
+        "RACF database dump"
+      ],
+      "markers": [
+        "$racf$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 8500,
+          "name": "RACF"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "fixed"
+    },
+    {
+      "id": "aix_shadow",
+      "category": "operating_system",
+      "name": "AIX password hashes",
+      "john_extractors": [
+        "run/aix2john.py",
+        "run/aix2john.pl"
+      ],
+      "inputs": [
+        "AIX /etc/security/passwd extracts"
+      ],
+      "markers": [
+        "{smd5}",
+        "{ssha1}",
+        "{ssha256}",
+        "{ssha512}",
+        "$1$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 6300,
+          "name": "AIX {smd5}"
+        },
+        {
+          "mode": 6700,
+          "name": "AIX {ssha1}"
+        },
+        {
+          "mode": 6400,
+          "name": "AIX {ssha256}"
+        },
+        {
+          "mode": 6500,
+          "name": "AIX {ssha512}"
+        },
+        {
+          "mode": 500,
+          "name": "md5crypt / Cisco-IOS $1$"
+        }
+      ],
+      "status": "direct",
+      "mode_selection": "marker"
+    },
+    {
+      "id": "mosquitto",
+      "category": "server",
+      "name": "Mosquitto passwd",
+      "john_extractors": [
+        "run/mosquitto2john.py"
+      ],
+      "inputs": [
+        "mosquitto_passwd files"
+      ],
+      "markers": [
+        "hashcat-output-option"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 12100,
+          "name": "PBKDF2-HMAC-SHA512"
+        },
+        {
+          "mode": 1710,
+          "name": "sha512($pass.$salt)"
+        }
+      ],
+      "status": "use_extractor_hashcat_option",
+      "mode_selection": "run with --hashcat"
+    },
+    {
+      "id": "mongodb_legacy",
+      "category": "database",
+      "name": "MongoDB legacy credentials",
+      "john_extractors": [
+        "run/mongodb2john.js"
+      ],
+      "inputs": [
+        "MongoDB credential dumps"
+      ],
+      "markers": [
+        "$mongodb$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 24100,
+          "name": "MongoDB ServerKey SCRAM-SHA-1"
+        },
+        {
+          "mode": 24200,
+          "name": "MongoDB ServerKey SCRAM-SHA-256"
+        }
+      ],
+      "status": "not_direct_for_legacy_mongodb_cr",
+      "mode_selection": "hashcat_modes_are_scram_not_old_mongodb_cr"
+    },
+    {
+      "id": "filezilla_legacy",
+      "category": "server",
+      "name": "FileZilla Server legacy hashes",
+      "john_extractors": [
+        "run/filezilla2john.py"
+      ],
+      "inputs": [
+        "FileZilla Server config"
+      ],
+      "markers": [
+        "$dynamic_0$",
+        "$dynamic_82$"
+      ],
+      "hashcat_modes": [
+        {
+          "mode": 15000,
+          "name": "FileZilla Server >= 0.9.55"
+        }
+      ],
+      "status": "needs_conversion_or_newer_extractor",
+      "mode_selection": "john_dynamic_format_differs_from_hashcat_filezilla_mode"
+    }
+  ]
 }

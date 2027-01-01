@@ -94,15 +94,15 @@ def recommend_modes(fmt: dict[str, Any], normalized_hash: str) -> list[dict[str,
 
     if fmt_id == "rar":
         if normalized_hash.startswith("$rar5$"):
-            return pick_modes(by_mode, ["13000"])
+            return pick_modes(by_mode, ["46800"])
 
         if normalized_hash.startswith("$RAR3$*0*"):
-            return pick_modes(by_mode, ["12500"])
+            return pick_modes(by_mode, ["46700"])
 
         rar3_p = re.search(r"\*([0-9a-fA-F]{2}):1::", normalized_hash)
         if rar3_p:
             method = int(rar3_p.group(1), 16)
-            return pick_modes(by_mode, ["23700" if method == 0x30 else "23800"])
+            return pick_modes(by_mode, ["46700"])
 
     if len(modes) == 1:
         return modes

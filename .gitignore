@@ -1,4 +1,4 @@
-# OS / editor
+﻿# OS / editor
 Thumbs.db
 .DS_Store
 .idea/
@@ -12,19 +12,10 @@ __pycache__/
 *.pyo
 *.pyd
 
-# Node / frontend
-tauri-app/node_modules/
-tauri-app/dist/
-tauri-app/vite-stdout.log
-tauri-app/vite-stderr.log
-
-# Rust / Tauri build output
-tauri-app/src-tauri/target/
-tauri-app/src-tauri/binaries/*.exe
-
-# Packaging / generated output
+# Packaging / generated output (PyInstaller)
 build/
 dist/
+*.spec
 *.log
 
 # Local runtime artifacts
@@ -39,6 +30,6 @@ tmp-*.txt
 *.pem
 *.key
 
-# Large local wordlists
+# Large local wordlists (not tracked; users must provide their own)
 dictionary/*.txt
 !dictionary/README.md
