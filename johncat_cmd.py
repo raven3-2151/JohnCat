@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from johncat_cli_i18n import _t
 import contextlib
+import datetime
 import importlib
 import io
 import os
@@ -426,7 +427,7 @@ def absolute_path_text(value: str) -> str:
     return str(resolve_app_path(value))
 
 
-def build_command(args: argparse.Namespace | SimpleNamespace, parsed: ParsedHash, mode: int) -> str:
+def build_command(args: argparse.Namespace | SimpleNamespace, parsed: ParsedHash, mode: int, hash_arg: str | None = None) -> str:
     command: list[str] = [quote_executable(args.hashcat, args.shell)]
     attack = str(args.attack)
     shell = args.shell
@@ -439,7 +440,9 @@ def build_command(args: argparse.Namespace | SimpleNamespace, parsed: ParsedHash
     if args.device:
         command.extend(["-d", args.device])
 
-    command.extend(["-m", str(mode), "-a", attack, quote_hash(parsed.value, shell)])
+    if hash_arg is None:
+        hash_arg = quote_hash(parsed.value, shell)
+    command.extend(["-m", str(mode), "-a", attack, hash_arg])
 
     for index in range(1, 5):
         charset = str(getattr(args, f"charset{index}", "") or "")
@@ -470,7 +473,7 @@ def build_command(args: argparse.Namespace | SimpleNamespace, parsed: ParsedHash
     return " ".join(command)
 
 
-def build_show_cache_command(args: argparse.Namespace | SimpleNamespace, parsed: ParsedHash, mode: int) -> str:
+def build_show_cache_command(args: argparse.Namespace | SimpleNamespace, parsed: ParsedHash, mode: int, hash_arg: str | None = None) -> str:
     command: list[str] = [quote_executable(args.hashcat, args.shell)]
     shell = args.shell
 
@@ -483,7 +486,9 @@ def build_show_cache_command(args: argparse.Namespace | SimpleNamespace, parsed:
     if potfile_path:
         command.extend(["--potfile-path", quote_argument(potfile_path, shell)])
 
-    command.append(quote_hash(parsed.value, shell))
+    if hash_arg is None:
+        hash_arg = quote_hash(parsed.value, shell)
+    command.append(hash_arg)
     return " ".join(command)
 
 
@@ -496,6 +501,25 @@ def build_clear_cache_command(args: argparse.Namespace | SimpleNamespace) -> str
 
     return f"Remove-Item -LiteralPath {quote_argument(potfile_path, 'powershell')} -Force -ErrorAction SilentlyContinue"
 
+
+
+def resolve_hash_dir(args) -> Path:
+    hc = getattr(args, "hashcat", "") or ""
+    if hc and any(sep in hc for sep in ("\\", "/", ":")):
+        return Path(hc).parent
+    return Path.cwd()
+
+
+def save_hash_file(hash_value: str, hash_dir: Path, base: str = "hash") -> Path:
+    hash_dir.mkdir(parents=True, exist_ok=True)
+    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    path = hash_dir / f"{base}_{ts}.txt"
+    n = 1
+    while path.exists():
+        path = hash_dir / f"{base}_{ts}_{n}.txt"
+        n += 1
+    path.write_text(hash_value + "\n", encoding="utf-8")
+    return path
 
 def read_input(args: argparse.Namespace) -> ParsedHash:
     if args.hash:
@@ -549,6 +573,8 @@ def make_parser() -> argparse.ArgumentParser:
     parser.add_argument("--potfile-path", default="", help=_t("arg_potfile_path"))
     parser.add_argument("--list-modes", action="store_true", help=_t("arg_list_modes"))
     parser.add_argument("--only-command", action="store_true", help=_t("arg_only_command"))
+    parser.add_argument("--inline-hash", action="store_true", help=_t("arg_inline_hash"))
+    parser.add_argument("--hash-dir", default="", help=_t("arg_hash_dir"))
     return parser
 
 
@@ -568,7 +594,14 @@ def main() -> int:
     try:
         parsed = read_input(args)
         mode_info = ModeInfo(args.mode, _t("msg_manual_mode")) if args.mode else detect_hashcat_mode(parsed.value, args.variant)
-        command = build_show_cache_command(args, parsed, mode_info.mode) if args.show_cache else build_command(args, parsed, mode_info.mode)
+        if getattr(args, "inline_hash", False):
+            hash_arg = None
+        else:
+            hash_dir = Path(args.hash_dir) if getattr(args, "hash_dir", "") else resolve_hash_dir(args)
+            hash_path = save_hash_file(parsed.value, hash_dir)
+            hash_arg = quote_argument(str(hash_path), args.shell)
+
+        command = build_show_cache_command(args, parsed, mode_info.mode, hash_arg=hash_arg) if args.show_cache else build_command(args, parsed, mode_info.mode, hash_arg=hash_arg)
     except Exception as exc:
         print(f"[!] {exc}", file=sys.stderr)
         return 1
