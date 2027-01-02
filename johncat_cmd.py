@@ -427,6 +427,121 @@ def absolute_path_text(value: str) -> str:
     return str(resolve_app_path(value))
 
 
+
+
+def batch_process_directory(folder: Path, out_dir: Path, recursive: bool = False) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if recursive:
+        files = [f for f in folder.rglob("*") if f.is_file()]
+    else:
+        files = [f for f in folder.iterdir() if f.is_file()]
+    files = [f for f in files if not f.name.startswith(".") and not f.name.startswith("~")]
+    files.sort()
+
+    results: dict[int, list[tuple[str, str]]] = {}
+    errors: list[tuple[str, str]] = []
+    skipped: list[tuple[str, str]] = []
+    total = len(files)
+
+    for i, f in enumerate(files, 1):
+        rel = str(f.relative_to(folder))
+        try:
+            parsed = run_converter_for_file(f)
+            mode_info = detect_hashcat_mode(parsed.value, "normal")
+            mode = mode_info.mode
+            results.setdefault(mode, []).append((rel, parsed.value))
+            print(f"[{i}/{total}] {rel}: mode {mode}")
+        except ValueError as e:
+            skipped.append((rel, str(e)))
+            print(f"[{i}/{total}] {rel}: skipped")
+        except Exception as e:
+            errors.append((rel, str(e)))
+            print(f"[{i}/{total}] {rel}: error")
+
+    for mode, entries in results.items():
+        hash_file = out_dir / f"mode_{mode}.txt"
+        with hash_file.open("w", encoding="utf-8", newline="\n") as fh:
+            for rel, hval in entries:
+                fh.write(f"{rel}:{hval}\n")
+
+    return {
+        "out_dir": out_dir,
+        "results": results,
+        "errors": errors,
+        "skipped": skipped,
+        "total": total,
+    }
+
+
+def run_batch_mode(args) -> int:
+    folder = Path(args.batch_dir)
+    if not folder.exists() or not folder.is_dir():
+        print(f"[!] Not a directory: {folder}", file=sys.stderr)
+        return 1
+
+    if args.batch_out:
+        out_dir = Path(args.batch_out)
+    else:
+        base_dir = resolve_hash_dir(args)
+        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        out_dir = base_dir / f"batch_{ts}"
+
+    result = batch_process_directory(folder, out_dir, recursive=args.batch_recursive)
+
+    print("")
+    print("Batch processing complete")
+    print(f"  Source:    {folder}")
+    print(f"  Output:    {result['out_dir']}")
+    print(f"  Total:     {result['total']}")
+    print(f"  Processed: {sum(len(v) for v in result['results'].values())}")
+    print(f"  Skipped:   {len(result['skipped'])}")
+    print(f"  Errors:    {len(result['errors'])}")
+
+    if result["results"]:
+        print("")
+        print("By mode:")
+        for mode, entries in sorted(result["results"].items()):
+            hf = result["out_dir"] / f"mode_{mode}.txt"
+            print(f"  Mode {mode} ({len(entries)} files): {hf.name}")
+            print(f"    hashcat -m {mode} --username \"{hf}\"")
+
+    if result["errors"]:
+        print("")
+        print("Errors:")
+        for rel, msg in result["errors"]:
+            print(f"  {rel}: {msg}")
+
+    if result["skipped"]:
+        print("")
+        print("Skipped (unsupported):")
+        for rel, msg in result["skipped"]:
+            print(f"  {rel}")
+
+    summary = result["out_dir"] / "summary.txt"
+    with summary.open("w", encoding="utf-8", newline="\n") as sf:
+        sf.write("Batch processing summary\n")
+        sf.write(f"Source: {folder}\n")
+        sf.write(f"Recursive: {args.batch_recursive}\n")
+        sf.write(f"Total files: {result['total']}\n")
+        sf.write(f"Processed: {sum(len(v) for v in result['results'].values())}\n")
+        sf.write(f"Skipped: {len(result['skipped'])}\n")
+        sf.write(f"Errors: {len(result['errors'])}\n\n")
+        sf.write("By mode:\n")
+        for mode, entries in sorted(result["results"].items()):
+            hf = result["out_dir"] / f"mode_{mode}.txt"
+            sf.write(f"  Mode {mode} ({len(entries)} files): {hf}\n")
+            sf.write(f"    hashcat -m {mode} --username \"{hf}\"\n")
+        if result["errors"]:
+            sf.write("\nErrors:\n")
+            for rel, msg in result["errors"]:
+                sf.write(f"  {rel}: {msg}\n")
+        if result["skipped"]:
+            sf.write("\nSkipped:\n")
+            for rel, msg in result["skipped"]:
+                sf.write(f"  {rel}: {msg}\n")
+
+    return 0
+
 def build_command(args: argparse.Namespace | SimpleNamespace, parsed: ParsedHash, mode: int, hash_arg: str | None = None) -> str:
     command: list[str] = [quote_executable(args.hashcat, args.shell)]
     attack = str(args.attack)
@@ -574,6 +689,9 @@ def make_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list-modes", action="store_true", help=_t("arg_list_modes"))
     parser.add_argument("--only-command", action="store_true", help=_t("arg_only_command"))
     parser.add_argument("--inline-hash", action="store_true", help=_t("arg_inline_hash"))
+    parser.add_argument("--batch-dir", default="", help="Process every file in this directory and save hashes grouped by mode")
+    parser.add_argument("--batch-out", default="", help="Output directory for batch results (default: hashtxt/batch_TIMESTAMP)")
+    parser.add_argument("--batch-recursive", action="store_true", help="Also descend into subdirectories")
     parser.add_argument("--hash-dir", default="", help=_t("arg_hash_dir"))
     return parser
 
@@ -585,6 +703,9 @@ def main() -> int:
     if args.list_modes:
         print_supported_modes()
         return 0
+
+    if getattr(args, "batch_dir", ""):
+        return run_batch_mode(args)
 
     if args.clear_cache:
         command = build_clear_cache_command(args)
