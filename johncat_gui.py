@@ -1,55 +1,137 @@
 import sys, subprocess, re
+from PyQt6.QtGui import QTextCursor
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
     QPushButton, QLabel, QLineEdit, QTextEdit, QComboBox, QFileDialog,
     QGroupBox, QSpinBox, QTabWidget, QMessageBox, QCheckBox,
+    QSplitter, QScrollArea, QFrame,
+    QGridLayout,
 )
-from PyQt6.QtCore import QSettings, QThread, pyqtSignal
+from PyQt6.QtCore import Qt, QSettings, QThread, pyqtSignal, QProcess
 
 from i18n import t
+from command_builder import build_common_args, MASK_ATTACK_MODES
 
 BASE_DIR = Path(__file__).resolve().parent
 CMD_SCRIPT = BASE_DIR / "johncat_cmd.py"
 
+# (mode value, i18n key, minimum hashcat version required)
+# Single source of truth for the Attack mode (-a) combobox: always emitted
+# in ascending numeric order regardless of table order, so entries can be
+# added here in any order without re-introducing a display-order bug.
+ATTACK_MODES = [
+    ("0", "attack_0", (0, 0, 0)),
+    ("1", "attack_1", (0, 0, 0)),
+    ("3", "attack_3", (0, 0, 0)),
+    ("4", "attack_4", (8, 0, 0)),
+    ("5", "attack_5", (8, 0, 0)),
+    ("6", "attack_6", (0, 0, 0)),
+    ("7", "attack_7", (0, 0, 0)),
+    ("8", "attack_8", (8, 0, 0)),
+    ("9", "attack_9", (8, 0, 0)),
+    ("10", "attack_10", (8, 1, 0)),
+    ("12", "attack_12", (8, 0, 0)),
+    ("13", "attack_13", (8, 1, 0)),
+]
+
 
 class Worker(QThread):
     result = pyqtSignal(str, str)
+    chunk = pyqtSignal(str)
 
-    def __init__(self, args, lang="en"):
+    def __init__(self, args, lang="en", stream=False):
         super().__init__()
         self.args = args
         self.lang = lang
+        self.stream = stream
 
     def run(self):
         import io, os, sys, contextlib
         os.environ["JOHNCAT_LANG"] = self.lang
         os.environ["PYTHONUTF8"] = "1"
+        os.environ["PYTHONIOENCODING"] = "utf-8"
 
-        # johncat_cmd をインポート（PyInstaller が自動収集する）
         import johncat_cmd
 
-        # sys.argv を差し替えて main() を呼ぶ
+        class _Stream:
+            def __init__(self, emit):
+                self.emit = emit
+                self.buf = ""
+            def write(self, s):
+                if not s:
+                    return 0
+                self.buf += s
+                while chr(10) in self.buf:
+                    line, self.buf = self.buf.split(chr(10), 1)
+                    self.emit(line + chr(10))
+                return len(s)
+            def flush(self):
+                if self.buf:
+                    self.emit(self.buf)
+                    self.buf = ""
+            def isatty(self):
+                return False
+
+        if self.stream:
+            out_stream = _Stream(self.chunk.emit)
+            err_stream = _Stream(self.chunk.emit)
+        else:
+            out_stream = io.StringIO()
+            err_stream = io.StringIO()
+
         old_argv = sys.argv[:]
         sys.argv = ["johncat_cmd.py", *self.args]
-
-        stdout = io.StringIO()
-        stderr = io.StringIO()
         exit_code = 0
         try:
-            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            with contextlib.redirect_stdout(out_stream), contextlib.redirect_stderr(err_stream):
                 try:
                     exit_code = johncat_cmd.main()
                 except SystemExit as e:
                     exit_code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
         except Exception as e:
-            stderr.write(str(e))
-            exit_code = 1
+            try:
+                err_stream.write(str(e))
+            except Exception:
+                pass
         finally:
             sys.argv = old_argv
 
-        self.result.emit(stdout.getvalue(), stderr.getvalue())
+        if self.stream:
+            try:
+                out_stream.flush()
+                err_stream.flush()
+            except Exception:
+                pass
+            self.result.emit("", "")
+        else:
+            self.result.emit(out_stream.getvalue(), err_stream.getvalue())
+
+class VersionDetector(QThread):
+    result = pyqtSignal(tuple)
+
+    def __init__(self, hashcat_path):
+        super().__init__()
+        self.hashcat_path = hashcat_path
+
+    def run(self):
+        import subprocess, re, sys
+        try:
+            r = subprocess.run(
+                [self.hashcat_path, "--version"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=10,
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+            )
+            m = re.search(r"v(\d+)\.(\d+)\.(\d+)", r.stdout)
+            if m:
+                self.result.emit(tuple(int(x) for x in m.groups()))
+                return
+        except Exception:
+            pass
+        self.result.emit((0, 0, 0))
+
 
 class DeviceDetector(QThread):
     """`hashcat -I` を実行し、デバイス一覧を [(id, label), ...] で返す"""
@@ -123,10 +205,15 @@ class DeviceDetector(QThread):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        self.setAcceptDrops(True)
         self.settings = QSettings("JohnCat", "JohnCatGUI")
         self.lang = self.settings.value("lang", "ja", type=str)
         self._trs = []
         self._pending_increment = False
+        self._streaming = False
+        self.process = None
+        self.hashcat_version = None
+        self._version_detector = None
         self._detector = None
         self._build_ui()
         self._load_settings()
@@ -147,7 +234,11 @@ class MainWindow(QMainWindow):
 
     def _build_ui(self):
         central = QWidget(); self.setCentralWidget(central)
-        root = QVBoxLayout(central)
+        outer = QHBoxLayout(central)
+
+        left_widget = QWidget()
+        left_layout = QVBoxLayout(left_widget)
+        left_layout.setContentsMargins(0, 0, 0, 0)
 
         top = QHBoxLayout()
         self.lang_label = QLabel(); self._add_tr(self.lang_label, "language")
@@ -156,17 +247,19 @@ class MainWindow(QMainWindow):
         self.lang_combo.setCurrentIndex({"ja": 0, "en": 1, "zh": 2}.get(self.lang, 0))
         self.lang_combo.currentIndexChanged.connect(self._on_lang_changed)
         top.addWidget(self.lang_label); top.addWidget(self.lang_combo); top.addStretch()
-        root.addLayout(top)
+        left_layout.addLayout(top)
 
         self.input_group = QGroupBox()
         self._add_tr(self.input_group, "input_group", "setTitle")
         ig = QVBoxLayout(self.input_group)
         self.input_tabs = QTabWidget()
+        self.input_tabs.setMinimumHeight(160)
 
         file_tab = QWidget(); fl = QHBoxLayout(file_tab)
         self.file_edit = QLineEdit()
         self.file_btn = QPushButton(); self._add_tr(self.file_btn, "select_file")
         self.file_btn.clicked.connect(self._select_file)
+        self.file_edit.setAcceptDrops(False)
         fl.addWidget(self.file_edit, 1); fl.addWidget(self.file_btn)
         self.input_tabs.addTab(file_tab, "")
 
@@ -178,12 +271,44 @@ class MainWindow(QMainWindow):
         self.hash_edit = QLineEdit(); hl2.addWidget(self.hash_edit)
         self.input_tabs.addTab(h_tab, "")
 
+        pot_tab = QWidget(); potl = QVBoxLayout(pot_tab)
+        self.potfile_refresh_btn = QPushButton()
+        self._add_tr(self.potfile_refresh_btn, "potfile_refresh")
+        self.potfile_refresh_btn.clicked.connect(self._refresh_potfile)
+        self.potfile_edit = QTextEdit(); self.potfile_edit.setReadOnly(True)
+        self.potfile_edit.setMaximumHeight(120)
+        potl.addWidget(self.potfile_refresh_btn)
+        potl.addWidget(self.potfile_edit, 1)
+        self.input_tabs.addTab(pot_tab, "")
+
+        batch_tab = QWidget(); bl = QVBoxLayout(batch_tab)
+        bf_row = QHBoxLayout()
+        self.batch_folder_edit = QLineEdit()
+        self.batch_select_btn = QPushButton()
+        self._add_tr(self.batch_select_btn, "batch_select")
+        self.batch_select_btn.clicked.connect(self._select_batch_folder)
+        bf_row.addWidget(self.batch_folder_edit, 1)
+        bf_row.addWidget(self.batch_select_btn)
+        bl.addLayout(bf_row)
+        self.batch_recursive_check = QCheckBox()
+        self._add_tr(self.batch_recursive_check, "batch_recursive")
+        bl.addWidget(self.batch_recursive_check)
+        self.batch_start_btn = QPushButton()
+        self._add_tr(self.batch_start_btn, "batch_start")
+        self.batch_start_btn.clicked.connect(self._start_batch)
+        bl.addWidget(self.batch_start_btn)
+        bl.addStretch()
+        self.input_tabs.addTab(batch_tab, "")
+
         ig.addWidget(self.input_tabs)
-        root.addWidget(self.input_group)
+        left_layout.addWidget(self.input_group)
 
         self.options_group = QGroupBox()
         self._add_tr(self.options_group, "options_group", "setTitle")
         form = QFormLayout(self.options_group)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
         self.mode_edit = QLineEdit()
         self._form_row(form, "mode_label", self.mode_edit)
@@ -191,6 +316,10 @@ class MainWindow(QMainWindow):
         self.attack_combo = QComboBox()
         self.attack_combo.addItems(["0", "3", "6", "7"])
         self.attack_combo.setCurrentIndex(1)
+        self.attack_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.attack_combo.setMinimumContentsLength(12)
+        self.attack_combo.currentTextChanged.connect(lambda text: self.attack_combo.setToolTip(text))
+        self.attack_combo.setToolTip(self.attack_combo.currentText())
         self.attack_combo.currentIndexChanged.connect(self._update_mask_state)
         self._form_row(form, "attack_label", self.attack_combo)
 
@@ -231,12 +360,17 @@ class MainWindow(QMainWindow):
 
         self.shell_combo = QComboBox()
         self.shell_combo.addItems(["powershell", "cmd", "powershell-stop"])
+        self.shell_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.shell_combo.setMinimumContentsLength(12)
+        self.shell_combo.currentTextChanged.connect(lambda text: self.shell_combo.setToolTip(text))
+        self.shell_combo.setToolTip(self.shell_combo.currentText())
         self._form_row(form, "shell_label", self.shell_combo)
 
-        # デバイス：コンボ＋更新ボタン
         dev_row = QHBoxLayout()
         self.device_combo = QComboBox()
-        self.device_combo.setMinimumWidth(360)
+        self.device_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.device_combo.setMinimumContentsLength(12)
+        self.device_combo.currentTextChanged.connect(lambda text: self.device_combo.setToolTip(text))
         self.refresh_dev_btn = QPushButton()
         self._add_tr(self.refresh_dev_btn, "refresh_devices")
         self.refresh_dev_btn.clicked.connect(self._refresh_devices)
@@ -253,46 +387,86 @@ class MainWindow(QMainWindow):
         hc_label = QLabel(); self._add_tr(hc_label, "hashcat_label")
         form.addRow(hc_label, self._wrap(hc_row))
 
-        root.addWidget(self.options_group)
+        hd_row = QHBoxLayout()
+        self.hash_dir_edit = QLineEdit()
+        self.hash_dir_browse_btn = QPushButton()
+        self._add_tr(self.hash_dir_browse_btn, "browse")
+        self.hash_dir_browse_btn.clicked.connect(self._select_hash_dir)
+        hd_row.addWidget(self.hash_dir_edit, 1)
+        hd_row.addWidget(self.hash_dir_browse_btn)
+        hd_label = QLabel(); self._add_tr(hd_label, "hash_dir_label")
+        form.addRow(hd_label, self._wrap(hd_row))
 
-        actions = QHBoxLayout()
+        left_layout.addWidget(self.options_group)
+
+        actions = QGridLayout()
         self.gen_btn = QPushButton(); self._add_tr(self.gen_btn, "generate")
         self.gen_btn.clicked.connect(self._generate)
         self.show_cache_btn = QPushButton(); self._add_tr(self.show_cache_btn, "show_cache")
         self.show_cache_btn.clicked.connect(self._show_cache)
         self.clear_cache_btn = QPushButton(); self._add_tr(self.clear_cache_btn, "clear_cache")
         self.clear_cache_btn.clicked.connect(self._clear_cache)
-        actions.addWidget(self.gen_btn); actions.addWidget(self.show_cache_btn); actions.addWidget(self.clear_cache_btn)
-        actions.addStretch()
-        root.addLayout(actions)
+        self.run_btn = QPushButton(); self._add_tr(self.run_btn, "run")
+        self.run_btn.clicked.connect(self._execute_command)
+        self.stop_btn = QPushButton(); self._add_tr(self.stop_btn, "stop")
+        self.stop_btn.setEnabled(False)
+        self.stop_btn.clicked.connect(self._stop_command)
+        actions.addWidget(self.gen_btn, 0, 0)
+        actions.addWidget(self.show_cache_btn, 0, 1)
+        actions.addWidget(self.clear_cache_btn, 1, 0)
+        actions.addWidget(self.run_btn, 1, 1)
+        actions.addWidget(self.stop_btn, 2, 0, 1, 2)
+        actions.setColumnStretch(0, 1)
+        actions.setColumnStretch(1, 1)
+        left_layout.addLayout(actions)
+        left_layout.addStretch()
 
+        left_scroll = QScrollArea()
+        left_scroll.setWidgetResizable(True)
+        left_scroll.setWidget(left_widget)
+        left_scroll.setMinimumWidth(600)
+        left_scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+        right_widget = QWidget()
+        right_layout = QVBoxLayout(right_widget)
+        right_layout.setContentsMargins(0, 0, 0, 0)
         self.output = QTextEdit(); self.output.setReadOnly(True)
-        root.addWidget(self.output, 1)
+        right_layout.addWidget(self.output, 1)
         self.copy_btn = QPushButton(); self._add_tr(self.copy_btn, "copy")
         self.copy_btn.clicked.connect(self._copy)
-        root.addWidget(self.copy_btn)
+        right_layout.addWidget(self.copy_btn)
 
-        self.resize(960, 880)
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.addWidget(left_scroll)
+        splitter.addWidget(right_widget)
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setChildrenCollapsible(False)
+        splitter.setSizes([600, 720])
+
+        outer.addWidget(splitter)
+        self.resize(1320, 820)
 
     def _form_row(self, form, label_key, widget):
         label = QLabel(); self._add_tr(label, label_key)
         form.addRow(label, widget)
 
     def _attack_value(self):
-        return ["0", "3", "6", "7"][self.attack_combo.currentIndex()]
+        data = self.attack_combo.currentData()
+        return data if data is not None else "3"
 
     def _increment_enabled_for_current(self):
-        return self.attack_combo.currentIndex() == 1 and self.increment_check.isChecked()
+        return self._attack_value() in MASK_ATTACK_MODES and self.increment_check.isChecked()
 
     def _on_max_len_changed(self):
         if self._increment_enabled_for_current():
             self.mask_edit.setText("?1" * self.max_len_spin.value())
 
     def _update_mask_state(self):
-        is_attack_3 = self.attack_combo.currentIndex() == 1
+        is_mask_attack = self._attack_value() in MASK_ATTACK_MODES
         inc_checked = self.increment_check.isChecked()
-        self.increment_check.setEnabled(is_attack_3)
-        if is_attack_3 and inc_checked:
+        self.increment_check.setEnabled(is_mask_attack)
+        if is_mask_attack and inc_checked:
             self.mask_edit.setText("?1" * self.max_len_spin.value())
             self.mask_edit.setEnabled(False)
             self.min_len_spin.setEnabled(True); self.max_len_spin.setEnabled(True)
@@ -303,6 +477,13 @@ class MainWindow(QMainWindow):
     def _load_settings(self):
         s = self.settings
         self.hashcat_edit.setText(s.value("hashcat_path", "", type=str))
+        v = s.value("hashcat_version", None)
+        if v:
+            try:
+                self.hashcat_version = tuple(int(x) for x in v)
+            except Exception:
+                pass
+        self.hash_dir_edit.setText(s.value("hash_dir", "", type=str))
         wl = s.value("wordlist", "", type=str)
         if wl:
             self.wordlist_edit.setText(wl)
@@ -320,6 +501,7 @@ class MainWindow(QMainWindow):
     def _save_settings(self):
         s = self.settings
         s.setValue("hashcat_path", self.hashcat_edit.text().strip())
+        s.setValue("hash_dir", self.hash_dir_edit.text().strip())
         s.setValue("charset", self.charset1_edit.text().strip())
         s.setValue("mask", self.mask_edit.text().strip())
         s.setValue("min_len", self.min_len_spin.value())
@@ -337,15 +519,14 @@ class MainWindow(QMainWindow):
         self.input_tabs.setTabText(0, t(self.lang, "tab_file"))
         self.input_tabs.setTabText(1, t(self.lang, "tab_hash_line"))
         self.input_tabs.setTabText(2, t(self.lang, "tab_hash"))
+        self.input_tabs.setTabText(3, t(self.lang, "tab_potfile"))
+        self.input_tabs.setTabText(4, t(self.lang, "tab_batch"))
         for w, key, setter in self._trs:
             if setter == "setTitle":
                 w.setTitle(t(self.lang, key))
             else:
                 w.setText(t(self.lang, key))
-        self.attack_combo.setItemText(0, t(self.lang, "attack_0"))
-        self.attack_combo.setItemText(1, t(self.lang, "attack_3"))
-        self.attack_combo.setItemText(2, t(self.lang, "attack_6"))
-        self.attack_combo.setItemText(3, t(self.lang, "attack_7"))
+        self._update_attack_modes()
         self.file_edit.setPlaceholderText(t(self.lang, "file_path_placeholder"))
         self.hash_line_edit.setPlaceholderText(t(self.lang, "hash_line_placeholder"))
         self.hash_edit.setPlaceholderText(t(self.lang, "hash_placeholder"))
@@ -354,11 +535,124 @@ class MainWindow(QMainWindow):
         self.charset1_edit.setToolTip(t(self.lang, "charset_tooltip"))
         self.mask_edit.setPlaceholderText(t(self.lang, "mask_placeholder"))
         self.hashcat_edit.setPlaceholderText("hashcat")
+        self.hash_dir_edit.setPlaceholderText(t(self.lang, "hash_dir_placeholder"))
+        self.batch_folder_edit.setPlaceholderText(t(self.lang, "batch_folder_placeholder"))
+        self.hash_dir_edit.setToolTip(t(self.lang, "hash_dir_tooltip"))
 
     def _on_lang_changed(self, idx):
         self.lang = ["ja", "en", "zh"][idx]
         self.settings.setValue("lang", self.lang)
         self._retranslate()
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event):
+        urls = event.mimeData().urls()
+        if not urls:
+            return
+        path = urls[0].toLocalFile()
+        if not path:
+            return
+        self.input_tabs.setCurrentIndex(0)
+        self.file_edit.setText(path)
+        event.acceptProposedAction()
+
+    def _refresh_potfile(self):
+        hc = self.hashcat_edit.text().strip()
+        if not hc:
+            self.potfile_edit.setPlainText(t(self.lang, "device_no_hashcat"))
+            return
+        if any(s in hc for s in ("/", "\\", ":")):
+            base = Path(hc).parent
+        else:
+            base = Path(".")
+        potfile = base / "hashcat.potfile"
+        if not potfile.exists():
+            self.potfile_edit.setPlainText(f"(not found: {potfile})")
+            return
+
+        hash_map = {}
+        search_dirs = []
+        hd = self.hash_dir_edit.text().strip()
+        if hd:
+            search_dirs.append(Path(hd))
+        search_dirs.append(base / "hashtxt")
+        for d in search_dirs:
+            try:
+                if d.exists() and d.is_dir():
+                    for f in d.rglob("*.txt"):
+                        try:
+                            for ln in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                                ln = ln.strip()
+                                if not ln:
+                                    continue
+                                mm = re.match(r'^(.+?):(\$.*)$', ln)
+                                if mm:
+                                    hash_map[mm.group(2)] = mm.group(1)
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+
+        try:
+            content = potfile.read_text(encoding="utf-8", errors="replace")
+        except Exception as e:
+            self.potfile_edit.setPlainText(f"(error: {e})")
+            return
+
+        out_lines = []
+        for ln in content.splitlines():
+            ln = ln.strip()
+            if not ln:
+                continue
+            mm = re.match(r'^(\$[^:]+):(.*)$', ln)
+            if not mm:
+                out_lines.append(ln)
+                continue
+            h, pw = mm.group(1), mm.group(2)
+            name = hash_map.get(h)
+            if not name:
+                name = h[:24] + ("..." if len(h) > 24 else "")
+            out_lines.append(f"{name} : {pw}")
+        self.potfile_edit.setPlainText(chr(10).join(out_lines))
+
+
+    def _select_hash_dir(self):
+        start_dir = self.hash_dir_edit.text().strip() or self.settings.value("hash_dir_last", "", type=str)
+        path = QFileDialog.getExistingDirectory(self, t(self.lang, "hash_dir_label"), start_dir)
+        if path:
+            self.hash_dir_edit.setText(path)
+            self.settings.setValue("hash_dir_last", path)
+            self._save_settings()
+
+    def _select_batch_folder(self):
+        start_dir = self.batch_folder_edit.text().strip() or self.settings.value("batch_dir_last", "", type=str)
+        path = QFileDialog.getExistingDirectory(self, t(self.lang, "batch_folder_label"), start_dir)
+        if path:
+            self.batch_folder_edit.setText(path)
+            self.settings.setValue("batch_dir_last", path)
+
+    def _start_batch(self):
+        folder = self.batch_folder_edit.text().strip()
+        if not folder:
+            QMessageBox.warning(self, t(self.lang, "title"), t(self.lang, "batch_no_folder"))
+            return
+        self._save_settings()
+        args = ["--batch-dir", folder]
+        if self.batch_recursive_check.isChecked():
+            args.append("--batch-recursive")
+        hc = self.hashcat_edit.text().strip()
+        if hc:
+            args += ["--hashcat", hc]
+        hd = self.hash_dir_edit.text().strip()
+        if hd:
+            args += ["--hash-dir", hd]
+        args += ["--shell", self.shell_combo.currentText()]
+        self._run(args, insert_increment=False, stream=True)
 
     def _select_file(self):
         path, _ = QFileDialog.getOpenFileName(self, t(self.lang, "select_file"))
@@ -402,6 +696,21 @@ class MainWindow(QMainWindow):
             return data
         return self.settings.value("device", None, type=int)
 
+    def _refresh_version(self):
+        hc = self.hashcat_edit.text().strip()
+        if not hc:
+            return
+        self._version_detector = VersionDetector(hc)
+        self._version_detector.result.connect(self._on_version_detected)
+        self._version_detector.start()
+
+    def _on_version_detected(self, ver):
+        if ver == (0, 0, 0):
+            return
+        self.hashcat_version = ver
+        self.settings.setValue("hashcat_version", list(ver))
+        self._update_attack_modes()
+
     def _refresh_devices(self):
         hc = self.hashcat_edit.text().strip()
         if not hc:
@@ -416,6 +725,7 @@ class MainWindow(QMainWindow):
         self._detector.error.connect(self._on_device_error)
         self._detector.finished.connect(lambda: self.refresh_dev_btn.setEnabled(True))
         self._detector.start()
+        self._refresh_version()
 
     def _on_devices_detected(self, devices):
         self.device_combo.clear()
@@ -437,38 +747,43 @@ class MainWindow(QMainWindow):
 
     # ---------- Command build ----------
 
+    def _update_attack_modes(self):
+        ver = self.hashcat_version or (0, 0, 0)
+        modes = sorted(
+            ((val, key) for val, key, min_ver in ATTACK_MODES if ver >= min_ver),
+            key=lambda m: int(m[0]),
+        )
+
+        current = self.attack_combo.currentData()
+        self.attack_combo.blockSignals(True)
+        self.attack_combo.clear()
+        for val, key in modes:
+            self.attack_combo.addItem(t(self.lang, key), val)
+        self.attack_combo.blockSignals(False)
+
+        idx = self.attack_combo.findData(current) if current is not None else -1
+        if idx >= 0:
+            self.attack_combo.setCurrentIndex(idx)
+        else:
+            idx3 = self.attack_combo.findData("3")
+            if idx3 >= 0:
+                self.attack_combo.setCurrentIndex(idx3)
+        self._update_mask_state()
+
     def _common_args(self):
-        args = []
-        mode = self.mode_edit.text().strip()
-        if mode:
-            args += ["-m", mode]
-        attack = self._attack_value()
-        args += ["-a", attack]
-
-        if attack in ("3", "6", "7"):
-            cs1 = self.charset1_edit.text().strip()
-            if cs1:
-                args += ["-1", cs1]
-            if attack == "3" and self.increment_check.isChecked():
-                mask = "?1" * self.max_len_spin.value()
-            else:
-                mask = self.mask_edit.text().strip()
-            if mask:
-                args += ["--mask", mask]
-
-        if attack in ("0", "6", "7"):
-            wl = self.wordlist_edit.text().strip()
-            if wl:
-                args += ["--wordlist", wl]
-
-        args += ["--shell", self.shell_combo.currentText()]
-        dev = self._current_device()
-        if dev is not None:
-            args += ["-d", str(dev)]
-        hc = self.hashcat_edit.text().strip()
-        if hc:
-            args += ["--hashcat", hc]
-        return args
+        return build_common_args(
+            mode=self.mode_edit.text(),
+            attack=self._attack_value(),
+            charset1=self.charset1_edit.text(),
+            increment_enabled=self.increment_check.isChecked(),
+            max_len=self.max_len_spin.value(),
+            mask=self.mask_edit.text(),
+            wordlist=self.wordlist_edit.text(),
+            shell=self.shell_combo.currentText(),
+            device=self._current_device(),
+            hashcat_path=self.hashcat_edit.text(),
+            hash_dir=self.hash_dir_edit.text(),
+        )
 
     def _generate(self):
         self._save_settings()
@@ -498,16 +813,26 @@ class MainWindow(QMainWindow):
     def _clear_cache(self):
         self._run(self._common_args() + ["--clear-cache"], insert_increment=False)
 
-    def _run(self, args, insert_increment=False):
+    def _run(self, args, insert_increment=False, stream=False):
         self.output.setPlainText(t(self.lang, "running"))
         self._pending_increment = insert_increment
-        self.worker = Worker(args, self.lang)
+        self._streaming = stream
+        self.worker = Worker(args, self.lang, stream=stream)
+        if stream:
+            self.worker.chunk.connect(self._on_chunk)
         self.worker.result.connect(self._on_done)
         self.worker.start()
 
+    def _on_chunk(self, text):
+        self.output.moveCursor(QTextCursor.MoveOperation.End)
+        self.output.insertPlainText(text)
+
     def _on_done(self, stdout, stderr):
+        if getattr(self, "_streaming", False):
+            self.output.append(t(self.lang, "run_done"))
+            return
         if stderr.strip():
-            self.output.setPlainText(f"[{t(self.lang, 'error')}]\n{stderr}")
+            self.output.setPlainText(f"[{t(self.lang, 'error')}]" + chr(10) + stderr)
             return
         cmd = stdout.strip()
         if self._pending_increment:
@@ -517,8 +842,56 @@ class MainWindow(QMainWindow):
                 min_len = max_len
             if min_len < max_len:
                 inc = f"--increment --increment-min {min_len} --increment-max {max_len}"
-                cmd = cmd.replace("-a 3", f"{inc} -a 3", 1)
+                # Matches "-a 3", "-a 6" or "-a 7" (word boundary so "-a 3"
+                # doesn't also match inside e.g. "-a 30", if that ever existed).
+                pattern = r"-a (?:" + "|".join(re.escape(m) for m in MASK_ATTACK_MODES) + r")\b"
+                cmd = re.sub(pattern, lambda mo: f"{inc} {mo.group(0)}", cmd, count=1)
         self.output.setPlainText(cmd or t(self.lang, "done"))
+
+    def _execute_command(self):
+        cmd = self.output.toPlainText().strip()
+        if not cmd:
+            QMessageBox.warning(self, t(self.lang, "title"), t(self.lang, "run_no_cmd"))
+            return
+        shell = self.shell_combo.currentText()
+        if shell == "cmd":
+            program = "cmd.exe"
+            arguments = ["/c", cmd]
+        else:
+            if shell == "powershell-stop":
+                cmd = cmd.replace(" --% ", " ")
+            program = "powershell.exe"
+            arguments = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", cmd]
+        self.process = QProcess(self)
+        self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.process.readyReadStandardOutput.connect(self._on_process_output)
+        self.process.finished.connect(self._on_process_finished)
+        self.output.clear()
+        self.output.append(t(self.lang, "run_running"))
+        self.run_btn.setEnabled(False)
+        self.stop_btn.setEnabled(True)
+        self.process.start(program, arguments)
+
+    def _stop_command(self):
+        if self.process and self.process.state() != QProcess.ProcessState.NotRunning:
+            self.process.write(bytes([113, 10]))
+            self.stop_btn.setEnabled(False)
+
+    def _on_process_output(self):
+        if not self.process:
+            return
+        data = bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
+        if data:
+            self.output.moveCursor(QTextCursor.MoveOperation.End)
+            self.output.insertPlainText(data)
+
+    def _on_process_finished(self, code, status):
+        self.run_btn.setEnabled(True)
+        self.stop_btn.setEnabled(False)
+        if code == 0:
+            self.output.append(t(self.lang, "run_done"))
+        else:
+            self.output.append(t(self.lang, "run_failed") + f" (exit {code})")
 
     def _copy(self):
         QApplication.clipboard().setText(self.output.toPlainText())

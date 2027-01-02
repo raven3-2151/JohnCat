@@ -450,13 +450,13 @@ def batch_process_directory(folder: Path, out_dir: Path, recursive: bool = False
             mode_info = detect_hashcat_mode(parsed.value, "normal")
             mode = mode_info.mode
             results.setdefault(mode, []).append((rel, parsed.value))
-            print(f"[{i}/{total}] {rel}: mode {mode}")
+            print(f"[{i}/{total}] {rel}: mode {mode}", flush=True)
         except ValueError as e:
             skipped.append((rel, str(e)))
-            print(f"[{i}/{total}] {rel}: skipped")
+            print(f"[{i}/{total}] {rel}: skipped", flush=True)
         except Exception as e:
             errors.append((rel, str(e)))
-            print(f"[{i}/{total}] {rel}: error")
+            print(f"[{i}/{total}] {rel}: error", flush=True)
 
     for mode, entries in results.items():
         hash_file = out_dir / f"mode_{mode}.txt"
